@@ -12,7 +12,7 @@ ARG LDFLAGS="-Wl,--as-needed -rdynamic"
 
 # Build dependencies
 ARG BUILD_BASE="build-essential autoconf automake wget libtool"
-ARG KNOT_DNS_BUILD_DEPS="${BUILD_BASE} pkg-config liblmdb-dev libmaxminddb-dev liburcu-dev libfstrm-dev \
+ARG KNOT_DNS_BUILD_DEPS="${BUILD_BASE} ca-certificates pkg-config liblmdb-dev libmaxminddb-dev liburcu-dev libfstrm-dev \
                          libprotobuf-c-dev libprotobuf-dev libedit-dev zlib1g-dev libidn2-0-dev protobuf-c-compiler libxdp-dev \
                          libmnl-dev libnghttp2-dev libngtcp2-crypto-gnutls-dev libngtcp2-dev libgnutls28-dev libbpf-dev"
 
