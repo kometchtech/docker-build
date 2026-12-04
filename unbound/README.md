@@ -16,10 +16,12 @@ The image version is taken from [`VERSION`](VERSION) and passed explicitly as th
 
 ## Features
 
-- Runs as a dedicated, unprivileged `unbound` user/group
-- Entrypoint `/usr/local/sbin/entrypoint.sh` prepares `unbound-control` keys, `root.key` (via `unbound-anchor`) and `named.root` before starting the daemon
+- Runs as a dedicated, unprivileged `unbound` user/group (`USER unbound`); `cap_net_bind_service` is set on `/usr/local/sbin/unbound` so port 53/853 can be bound without root
+- Build stage verifies the source tarball against the `.sha256` file published by NLnet Labs
+- Root hints (`named.root`), the trust anchor (`root.key`) and `unbound-control` keys are generated at build time under `/usr/share/unbound`; no root-only setup or downloads happen at runtime
+- Entrypoint `/usr/local/sbin/entrypoint.sh` only copies the pre-baked files into a mounted `/etc/unbound` when they are missing
 - Default command: `unbound -d -c /etc/unbound/unbound.conf`
-- Healthcheck: `unbound-control status` every 30s (30s timeout, 5s start period, 3 retries)
+- Healthcheck: `unbound-control status` every 30s (5s timeout, 30s start period, 3 retries)
 - Timezone (`TZ`) defaults to `Asia/Tokyo`
 - Working directory: `/etc/unbound`
 
@@ -50,7 +52,9 @@ docker run -d --name unbound \
 
 ## Configuration
 
-Mount your configuration at `/etc/unbound/unbound.conf`; the entrypoint creates the control certificates and root trust anchor in `/etc/unbound` on first start. The runtime directories `/etc/unbound`, `/var/run/unbound` and `/var/lib/unbound` are owned by `unbound:unbound`.
+Mount your configuration at `/etc/unbound/unbound.conf`; the entrypoint copies the pre-baked control certificates, root trust anchor and root hints into `/etc/unbound` on first start (it performs no network access). The runtime directories `/etc/unbound`, `/var/run/unbound` and `/var/lib/unbound` are owned by `unbound:unbound`. If you mount `/etc/unbound` from the host, make it writable by `unbound` (or provide those files yourself).
+
+Because the container runs as `unbound`, a custom config must set `chroot: ""` (chroot requires root), place its pidfile under `/var/run/unbound/`, and enable `remote-control` for the healthcheck. The shipped default config already does this.
 
 ## Environment variables
 
