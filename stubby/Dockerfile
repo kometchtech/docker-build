@@ -112,7 +112,7 @@ RUN (unbound-anchor -v -a "/tmp/root/etc/unbound/getdns-root.key" \
 FROM debian:stable-slim AS runtime-base
 
 # libcap2-bin is used once to grant cap_net_bind_service; dnsutils provides dig for HEALTHCHECK.
-ARG RUN_PKGS="libyaml-0-2 libuv1 libev4 libevent-2.1-7 tini libidn2-0 ca-certificates libp11-kit0 libssl3 libcap2-bin dnsutils"
+ARG RUN_PKGS="libyaml-0-2 libuv1 libev4 libevent-2.1-7t64 tini libidn2-0 ca-certificates libp11-kit0 libssl3 libcap2-bin dnsutils"
 RUN DEBIAN_FRONTEND=noninteractive apt-get update -qq \
     && apt-get -y -qqq install --no-install-recommends ${RUN_PKGS} \
     && apt-get purge -y --auto-remove -o APT::AutoRemove::RecommendsImportant=false \
@@ -129,8 +129,8 @@ COPY --from=stubby-build /tmp/root/ /
 # Create an unprivileged runtime user, own the writable paths and grant only
 # the low-port bind capability needed to listen on 53/udp and 53/tcp.
 COPY entrypoint.sh /usr/local/bin/
-RUN addgroup --system stubby \
-    && adduser --system --ingroup stubby --no-create-home --home /var/cache/stubby stubby \
+RUN groupadd --system stubby \
+    && useradd --system --gid stubby --no-create-home --home-dir /var/cache/stubby stubby \
     && mkdir -p /etc/stubby /etc/unbound /var/cache/stubby \
     && chown -R stubby:stubby /etc/stubby /etc/unbound /var/cache/stubby \
     && chmod +x /usr/local/bin/entrypoint.sh \
