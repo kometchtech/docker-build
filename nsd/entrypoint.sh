@@ -11,9 +11,10 @@ update_zones() {
     done
 }
 
-# Check if we're running as root
+# Only root can change ownership/permissions. The image build pre-creates and
+# chowns the runtime directories, so this is a no-op when running as the nsd user.
 if [ "$(id -u)" = '0' ]; then
-    # Ensure NSD directories have correct permissions
+    # Do not touch /etc/nsd itself: it may be a read-only config mount.
     chown -R nsd:nsd /var/cache/nsd /var/run/nsd /etc/nsd/zones
     chmod 0755 /var/cache/nsd /var/run/nsd /etc/nsd/zones
     chmod 1777 /tmp
@@ -22,17 +23,17 @@ if [ "$(id -u)" = '0' ]; then
     mkdir -p /var/cache/nsd/nsd-xfr
     chown nsd:nsd /var/cache/nsd/nsd-xfr
     chmod 0755 /var/cache/nsd/nsd-xfr
+fi
 
-    # If command starts with an option, prepend nsd with full path
-    if [ "${1#-}" != "$1" ]; then
-        set -- /usr/local/sbin/nsd "$@"
-    fi
+# If command starts with an option, prepend nsd with full path
+if [ "${1#-}" != "$1" ]; then
+    set -- /usr/local/sbin/nsd "$@"
+fi
 
-    # If the command is nsd (without path), use full path
-    if [ "$1" = 'nsd' ]; then
-        shift
-        set -- /usr/local/sbin/nsd "$@"
-    fi
+# If the command is nsd (without path), use full path
+if [ "$1" = 'nsd' ]; then
+    shift
+    set -- /usr/local/sbin/nsd "$@"
 fi
 
 # Run command with exec to replace shell with the command
