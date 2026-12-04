@@ -1,15 +1,16 @@
-# syntax = docker/dockerfile:experimental
+# syntax=docker/dockerfile:1.8.0
 
-ARG VERSION="0.25.0-alpha.4"
+ARG VERSION="0.26.4"
 ARG SOURCE_FILE="https://github.com/hickory-dns/hickory-dns/archive/refs/tags/v${VERSION}.tar.gz"
-# wget https://github.com/hickory-dns/hickory-dns/archive/refs/tags/v${VERSION}.tar.gz -O - | sha256sum
-#ARG SOURCE_SHA256="c5ac7115fc577aa8097e9f3efa8e119cef8adc95588b9ab1be599144858f16aa"
+# SHA256 of the v0.26.4 source archive at the URL above, verified with
+# `wget "${SOURCE_FILE}" -O - | sha256sum`. Update whenever VERSION changes.
+ARG SOURCE_SHA256="deb0bb4ef15a373b517a235170796e1c876a9d1f4b12a122588b1baf02c00ba5"
 
 FROM --platform=$TARGETPLATFORM rust:latest AS build-env
 
 ARG VERSION
 ARG SOURCE_FILE
-#ARG SOURCE_SHA256
+ARG SOURCE_SHA256
 
 # https://docs.rs/crate/hickory-dns/0.24.2/features
 ## version 0.24.2
@@ -22,16 +23,16 @@ ARG FEATURES="tls-aws-lc-rs,https-aws-lc-rs,quic-aws-lc-rs,h3-aws-lc-rs,tls-ring
 ARG BUILD_PKGS="libssl-dev ca-certificates "
 
 WORKDIR /workspace
-RUN \
-    wget "${SOURCE_FILE}" -O /tmp/hickory-dns.tar.gz; \
-#    echo "${SOURCE_SHA256}  /tmp/hickory-dns.tar.gz" > /tmp/hickory-dns.tar.gz.sha256sum; \
-#    sha256sum -s -c -w /tmp/hickory-dns.tar.gz.sha256sum; \
-    tar --strip-components=1 --directory /workspace -xzvf /tmp/hickory-dns.tar.gz; \
-    rm /tmp/hickory-dns.tar.gz;
+# Verify before extracting: `&&` ensures a checksum mismatch fails the build.
+RUN wget "${SOURCE_FILE}" -O /tmp/hickory-dns.tar.gz \
+    && echo "${SOURCE_SHA256}  /tmp/hickory-dns.tar.gz" > /tmp/hickory-dns.tar.gz.sha256sum \
+    && sha256sum -c -w /tmp/hickory-dns.tar.gz.sha256sum \
+    && tar --strip-components=1 --directory /workspace -xzf /tmp/hickory-dns.tar.gz \
+    && rm /tmp/hickory-dns.tar.gz /tmp/hickory-dns.tar.gz.sha256sum
 
 # Install build dependencies
 RUN DEBIAN_FRONTEND=noninteractive apt-get update -qq && \
-    DEBIAN_FRONTEND=noninteractive apt-get install -y ${BUILD_PKGS} \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ${BUILD_PKGS} \
     && rm -rf /var/lib/apt/lists/*
 
 RUN cargo fetch
@@ -52,7 +53,7 @@ LABEL org.label-schema.vendor="hickory-dns" \
     org.label-schema.description="hickory-dns DNS server" \
     org.label-schema.version=${VERSION} \
     org.label-schema.vcs-url=${SOURCE_FILE} \
-    # This one is not in the spec
+    # SHA256 of the downloaded source archive, verified at build time
     org.label-schema.vcs-sha256=${SOURCE_SHA256} \
     # org.label-schema.vcs-ref=${VCS_REF} \
     org.label-schema.build-date=${BUILD_DATE} \
@@ -80,6 +81,8 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get update -qq && \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd -r nobody
 
+# Binding the privileged DNS port (53) as nobody requires CAP_NET_BIND_SERVICE:
+# run with `docker run --cap-add=CAP_NET_BIND_SERVICE ...` or setcap the binary.
 USER nobody:nobody
 COPY --from=build-env \
      /workspace/target/release/hickory-dns /usr/bin
