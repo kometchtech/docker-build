@@ -1,13 +1,13 @@
-# syntax = docker/dockerfile:1.4
+# syntax = docker/dockerfile:1.8.0
 # check=error=true
 # ===== Build Stage =====
 FROM rust:slim AS build
 
 # Define arguments
-ARG VERSION="4.2.0"
+ARG VERSION="5.4.9"
 ARG BUILD_PKGS="build-essential autoconf automake libtool curl libboost-all-dev liblua5.3-dev \
         luajit libluajit-5.1-dev libedit-dev libsodium-dev libprotobuf-dev libgnutls28-dev \
-        libatomic-ops-dev libsnmp-dev libfstrm-dev libcurl4-openssl-dev pkg-config"
+        libatomic-ops-dev libsnmp-dev libfstrm-dev libcurl4-openssl-dev pkg-config gnupg gpgv"
 
 # Set optimization flags
 ARG CFLAGS="-Os -fomit-frame-pointer"
@@ -16,13 +16,20 @@ ARG LDFLAGS="-Wl,--as-needed -rdynamic"
 
 # Install development packages and build dependencies
 RUN DEBIAN_FRONTEND=noninteractive apt-get update -qqq && \
-    apt-get install -y --no-install-recommends ${BUILD_PKGS}
+    apt-get install -y --no-install-recommends ${BUILD_PKGS} && \
+    rm -rf /var/lib/apt/lists/*
 
 # Create build directory
 WORKDIR /usr/src
 
-# Download and extract source code
+# Download and extract source code, verified with the published PowerDNS PGP signature.
+# Keyblock: https://doc.powerdns.com/powerdns-keyblock.asc (documented in the Recursor compile docs).
 RUN curl -fsSL "https://downloads.powerdns.com/releases/pdns-recursor-${VERSION}.tar.xz" -o pdns-recursor.tar.xz && \
+    curl -fsSL "https://downloads.powerdns.com/releases/pdns-recursor-${VERSION}.tar.xz.asc" -o pdns-recursor.tar.xz.asc && \
+    curl -fsSL "https://doc.powerdns.com/powerdns-keyblock.asc" -o /tmp/powerdns-keyblock.asc && \
+    gpg --dearmor < /tmp/powerdns-keyblock.asc > /tmp/powerdns-keyring.gpg && \
+    gpgv --keyring /tmp/powerdns-keyring.gpg pdns-recursor.tar.xz.asc pdns-recursor.tar.xz && \
+    rm -f pdns-recursor.tar.xz.asc /tmp/powerdns-keyblock.asc /tmp/powerdns-keyring.gpg && \
     tar xf pdns-recursor.tar.xz --strip-components=1 && \
     rm -f pdns-recursor.tar.xz
 
@@ -53,31 +60,39 @@ FROM debian:stable-slim AS runtime
 # Install runtime dependencies
 ARG RUN_PKGS="libboost-context1.83.0 libboost-filesystem1.83.0 libboost-system1.83.0 libboost-thread1.83.0 \
               liblua5.3-0 libluajit-5.1-2 libedit2 libprotobuf32 libsodium23 tzdata libgnutls30 \
-              libatomic1 ca-certificates tini libsnmp40 libfstrm0 libcurl4"
+              libatomic1 ca-certificates tini libsnmp40 libfstrm0 libcurl4 libcap2-bin ldnsutils"
 
 RUN DEBIAN_FRONTEND=noninteractive apt-get update -qq && \
     apt-get -y install --no-install-recommends ${RUN_PKGS} && \
     groupadd -r pdns-rec && \
     useradd -r -g pdns-rec -s /bin/false -d /etc pdns-recursor && \
     rm -rf /var/lib/apt/lists/* /usr/local/share/man/* /var/tmp/* && \
-    mkdir -p /var/lib/pdns-recursor/nod /var/lib/pdns-recursor/udr /var/run/pdns-recursor
+    mkdir -p /etc/powerdns /var/lib/pdns-recursor/nod /var/lib/pdns-recursor/udr /var/run/pdns-recursor && \
+    chown -R pdns-recursor:pdns-rec /etc/powerdns /var/lib/pdns-recursor /var/run/pdns-recursor
 
 # Environment configuration
 ENV TZ=Asia/Tokyo
 
 # Copy built binaries
 COPY --from=build /tmp/root/ /
-RUN ldconfig
+RUN ldconfig \
+    && setcap cap_net_bind_service=+ep /usr/local/sbin/pdns_recursor \
+    && chown -R pdns-recursor:pdns-rec /etc/powerdns /var/lib/pdns-recursor /var/run/pdns-recursor
 
 # Add entrypoint script
 COPY ./entrypoint.sh /usr/local/sbin/
 RUN chmod +x /usr/local/sbin/entrypoint.sh
 
+# Run as an unprivileged user; cap_net_bind_service on pdns_recursor allows binding port 53
+USER pdns-recursor
+
 # Expose ports
-# Web server port
-EXPOSE 8082
-# DNS ports 
+# The optional web server (8082) is not exposed; publish it manually if enabled in the config.
 EXPOSE 53/udp 53/tcp
+
+# A DNS response from the local recursor means it is serving
+HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
+    CMD drill @127.0.0.1 example.com A | grep -q 'rcode:' || exit 1
 
 # Stop signal
 STOPSIGNAL SIGTERM
