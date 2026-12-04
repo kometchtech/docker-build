@@ -15,6 +15,11 @@ docker build --build-arg VERSION="$(cat stork-server/VERSION)" \
 `STORK_DATABASE_PASSWORD` などを環境変数で指定してください。8080 番ポートで Web UI を公開します。
 DB の永続化と認証情報の管理は利用する環境側で設定してください。
 
+`STORK_REST_HOST` は従来どおり `0.0.0.0` です（公開ポートをそのまま使うため）。
+管理 API はネットワーク政策・リバースプロキシ・ファイアウォールで保護してください。
+
+ソース tarball はビルド時に ISC 公開の PGP 署名で検証され、検証失敗時はビルドが失敗します。
+
 エージェントは監視対象のプロセスや設定にアクセスできる必要があります。コンテナを分離すると
 自動検出に必要なプロセスやファイルが見えないため、対象環境に合わせて PID 名前空間、
 設定ファイル、ソケット、権限を設定し、エージェントの認証情報を永続化してください。
@@ -24,8 +29,9 @@ DB の永続化と認証情報の管理は利用する環境側で設定して�
 
 | Item | Value |
 |---|---|
-| Base images | `golang:latest` and `node:current` (build stages), `debian:stable-slim` (runtime) |
-| `STORK_REST_HOST` | `0.0.0.0` (set in the Dockerfile so the published port is reachable) |
+| Base images | `golang:latest`, `node:current` and `debian:stable-slim`, all pinned by verified digest (build/runtime) |
+| Runtime user | Unprivileged `stork` user; config/assets directories are pre-created and owned by it |
+| `STORK_REST_HOST` | `0.0.0.0` (kept for the documented published-port usage; **restrict network access to port 8080**) |
 | Exposed port | `8080` |
 | Entrypoint | `/usr/bin/stork-server` |
 | Version file | `VERSION` (local-only; ISC release source used by the build) |
