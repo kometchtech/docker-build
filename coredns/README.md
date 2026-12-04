@@ -12,7 +12,7 @@
 - Build stage: `golang:latest`
 - Runtime stage: `gcr.io/distroless/static-debian13`
 
-The runtime image is the untagged `static-debian13` variant: the Dockerfile contains no `USER` instruction, so the container runs as the image's default user. It is not the `nonroot` tag, so do not assume UID 65532 or add `CAP_NET_BIND_SERVICE` for that reason.
+The runtime image is `gcr.io/distroless/static-debian13:nonroot` with `USER nonroot:nonroot` (UID 65532). `CAP_NET_BIND_SERVICE` is granted to `/coredns` at build time so the unprivileged process can bind port 53; no extra capability is required at runtime.
 
 The image version is taken from [`VERSION`](VERSION) and passed explicitly as the `VERSION` build argument.
 
