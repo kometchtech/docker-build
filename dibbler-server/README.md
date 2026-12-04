@@ -134,3 +134,7 @@ iface "eth0" {
 - See the Documentation section
 
 <http://klub.com.pl/dhcpv6/>
+
+> Dibbler `script` hooks that install or remove IPv6 routes with `ip -6 route`
+> need `CAP_NET_ADMIN` in addition to `CAP_NET_BIND_SERVICE`:
+> `docker run --cap-add=NET_ADMIN ...`.
