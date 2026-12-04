@@ -6,12 +6,22 @@ ARG TARGETARCH
 ENV CGO_ENABLED 0
 ENV GOOS linux
 ENV GOARCH ${TARGETARCH}
-ARG VERSION="0.6.11"
+ARG VERSION="0.16.4"
+# Full commit SHA for tag v0.16.4. Fetch by SHA rather than the mutable tag.
+ARG GLIDER_COMMIT="0d75bbda7ec9a7480a5a92c85751b667fd7c6833"
 WORKDIR /go/src/github.com/nadoo/
-RUN apk add --update --no-cache git build-base
-RUN git clone -b v${VERSION} --depth=1 https://github.com/nadoo/glider.git /go/src/github.com/nadoo/glider
-RUN cd /go/src/github.com/nadoo/glider \
-    && go build -v -ldflags="-s -w"
+RUN apk add --update --no-cache git build-base libcap-setcap
+WORKDIR /go/src/github.com/nadoo/glider
+RUN git init \
+    && git remote add origin https://github.com/nadoo/glider.git \
+    && git fetch --depth 1 origin "${GLIDER_COMMIT}" \
+    && git checkout --detach FETCH_HEAD \
+    && test "$(git rev-parse HEAD)" = "${GLIDER_COMMIT}" \
+    && go build -v -ldflags="-s -w" \
+    && chmod 0755 glider \
+    && chmod 0644 config/glider.conf.example \
+    && setcap cap_net_bind_service=+ep /go/src/github.com/nadoo/glider/glider \
+    && getcap /go/src/github.com/nadoo/glider/glider
 
 # 2nd build
 FROM alpine:latest AS runtime
@@ -40,6 +50,10 @@ WORKDIR /etc/glider/
 COPY --from=runtime /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=build /go/src/github.com/nadoo/glider/config/glider.conf.example /etc/glider/glider.conf
 COPY --from=build /go/src/github.com/nadoo/glider/glider /glider
+
+# The binary carries cap_net_bind_service from the builder so the numeric UID
+# below can bind privileged ports; the config is mode 0644 (world-readable).
+USER 65532:65532
 
 
 # OCI image metadata
