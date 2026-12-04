@@ -14,7 +14,7 @@ ISC のリリースソースからエージェントをビルドします。ビ�
 | Version file | `VERSION` (ISC release source used by the build) |
 
 The agent now runs as `stork`, so grant access to the Kea/BIND 9 config files,
-control sockets and logs explicitly (for example via `--group-add bind`/`_kea`
+control sockets and logs explicitly (for example via `--group-add <host-gid-of-bind>`/`<host-gid-of-kea>`
 or readable bind mounts) if you rely on automatic detection.
 
 The source tarball is verified at build time with the PGP signature published by
