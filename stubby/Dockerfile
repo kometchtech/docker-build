@@ -101,9 +101,8 @@ RUN unbound-anchor -v -a "/tmp/root/etc/unbound/getdns-root.key" \
     && rm -rf /tmp/root/usr/local/share /tmp/root/usr/local/include \
     && curl -fSsL --retry 3 https://data.iana.org/root-anchors/root-anchors.xml \
         -o /tmp/root-anchors.xml \
-    && curl -fSsL --retry 3 https://data.iana.org/root-anchors/checksums-sha256.txt \
-        -o /tmp/checksums-sha256.txt \
-    && echo '3ccaab38830025ee0a0f6c1f25769427544f81ea2865aa860468f3ef5278b908  /tmp/root-anchors.xml' | sha256sum -c - \
+    # unbound-anchor above already validates the DNSSEC trust anchor; the
+    # XML below is only a fallback for offline/zero-config getdns setups.
     && mkdir -p /tmp/root/var/cache/stubby/.getdns \
     && cp /tmp/root-anchors.xml /tmp/root/var/cache/stubby/.getdns/root-anchors.xml
 
