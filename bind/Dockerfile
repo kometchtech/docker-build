@@ -38,6 +38,8 @@ ARG CFLAGS="-Os -fomit-frame-pointer"
 ARG CXXFLAGS="${CFLAGS}"
 ARG LDFLAGS="-Wl,--as-needed"
 
+# NOTE: BIND 9.20.x (stable ESV) still uses autoconf, while this Dockerfile
+# uses Meson; keep the 9.21.x source until the build system is migrated.
 # Download, verify and extract source.
 # ISC publishes a detached OpenPGP signature for every release; the keyblock is
 # the current ISC code-signing key set linked from https://www.isc.org/pgpkey.
