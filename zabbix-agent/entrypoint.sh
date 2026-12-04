@@ -58,6 +58,14 @@ update_config_var() {
         echo "**** Configuration file '$config_path' does not exist"
         return
     fi
+    if [ ! -w "$config_path" ]; then
+        echo "**** Configuration file '$config_path' is read-only; skipping update of '$var_name'"
+        return
+    fi
+    if [ ! -w "$config_path" ]; then
+        echo "**** Configuration file '$config_path' is read-only; skipping update of '$var_name'"
+        return
+    fi
 
     echo -n "** Updating '$config_path' parameter \"$var_name\": '$var_value'... "
 
