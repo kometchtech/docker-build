@@ -97,7 +97,7 @@ RUN git init . \
 # Configure Stubby. Fail the build if the anchor bootstrap or the published
 # IANA checksum verification fails (no blind curl, no `|| true`).
 RUN unbound-anchor -v -a "/tmp/root/etc/unbound/getdns-root.key" \
-    && cp /usr/src/stubby/stubby.yml.example /tmp/root/etc/stubby/stubby.yml \
+    && cp /tmp/root/usr/local/etc/stubby/stubby.yml /tmp/root/etc/stubby/stubby.yml \
     && rm -rf /tmp/root/usr/local/share /tmp/root/usr/local/include \
     && curl -fSsL --retry 3 https://data.iana.org/root-anchors/root-anchors.xml \
         -o /tmp/root-anchors.xml \
