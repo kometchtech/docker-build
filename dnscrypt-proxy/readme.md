@@ -50,6 +50,14 @@ docker run -d --name dnscrypt-proxy \
   kometchtech/dnscrypt-proxy:latest
 ```
 
+## Security context
+
+The image runs as UID 65532 with `CAP_NET_BIND_SERVICE` set on the binary.
+With `no-new-privileges` (Docker) or `allowPrivilegeEscalation: false`
+(Kubernetes), file capabilities are ignored; grant `NET_BIND_SERVICE` as a
+process capability (`--cap-add=NET_BIND_SERVICE`) or listen on an
+unprivileged port and map it at runtime.
+
 ## Configuration and runtime
 
 | Item | Value |

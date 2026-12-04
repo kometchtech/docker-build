@@ -6,6 +6,8 @@ FROM golang:alpine AS builder
 # Set build arguments
 ARG VERSION="2.1.21"
 ARG DNSCRYPT_COMMIT="4e175a12a9a5b5cdc43ad455c8530ba5646b2976"
+# The pinned commit is for 2.1.21 only; fail closed if VERSION changes.
+RUN test "${VERSION}" = "2.1.21" || { echo "ERROR: update DNSCRYPT_COMMIT for VERSION ${VERSION}" >&2; exit 1; }
 
 # Set build environment
 ENV CGO_ENABLED=0 GOOS=linux
