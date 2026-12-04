@@ -9,7 +9,7 @@ ARG VERSION
 # Common build flags
 ARG BUILD_PKGS="build-essential binutils ca-certificates curl xz-utils \
                 pkg-config ninja-build python3-pip python3-dev python3-setuptools \
-                python3-wheel clang lld gnupg"
+                python3-wheel clang lld gnupg gpgv"
 
 # Install base packages
 RUN DEBIAN_FRONTEND=noninteractive apt-get update -qq \
