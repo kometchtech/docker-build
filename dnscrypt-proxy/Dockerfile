@@ -5,7 +5,7 @@ FROM golang:alpine AS builder
 
 # Set build arguments
 ARG VERSION="2.1.21"
-ARG DNSCRYPT_COMMIT="8b5fd43c2261519515c672e80f269f74052f0481"
+ARG DNSCRYPT_COMMIT="4e175a12a9a5b5cdc43ad455c8530ba5646b2976"
 
 # Set build environment
 ENV CGO_ENABLED=0 GOOS=linux
