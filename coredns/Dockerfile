@@ -1,5 +1,4 @@
-# syntax = docker/dockerfile:1.4
-# check=error=true
+# syntax=docker/dockerfile:1.8.0
 # Multi-architecture and multi-stage build for CoreDNS
 
 # Build stage with common dependencies
@@ -28,23 +27,33 @@ RUN git config --global http.postBuffer 524288000
 # Clone CoreDNS repository with specific version tag
 RUN git clone -b v${VERSION} --depth 1 https://github.com/coredns/coredns.git /go/src/github.com/coredns/coredns/
 
-# Build CoreDNS
+# Build CoreDNS. Grant only CAP_NET_BIND_SERVICE on the binary so the nonroot
+# runtime can listen on port 53 without root privileges.
 WORKDIR /go/src/github.com/coredns/coredns
-RUN make -j"$(nproc)" && \
-    # Remove unnecessary files to reduce image size
-    rm -rf man/ test/ doc/
+RUN make -j"$(nproc)" \
+    && setcap 'cap_net_bind_service=+ep' /go/src/github.com/coredns/coredns/coredns \
+    && rm -rf man/ test/ doc/
 
 # Runtime stage
-FROM gcr.io/distroless/static-debian13
+FROM gcr.io/distroless/static-debian13:nonroot
 
 # Environment
 ENV TZ=Asia/Tokyo
 
+# CoreDNS reads its Corefile from the working directory. No Corefile is baked
+# into the image: mount one read-only at /Corefile,
+# e.g. docker run -v "$(pwd)/Corefile:/Corefile:ro" ...
+WORKDIR /
+
 # Publish ports for DNS over UDP & TCP
 EXPOSE 53/TCP 53/UDP 443/TCP 443/UDP
 
-# Copy the CoreDNS binary
+# Copy the CoreDNS binary (with its file capability from the build stage)
 COPY --from=builder /go/src/github.com/coredns/coredns/coredns /coredns
+
+# No HEALTHCHECK: distroless images have no shell (and no curl/wget) to run a
+# probe, and the coredns binary has no health-check subcommand.
+USER nonroot:nonroot
 
 # Set entrypoint
 ENTRYPOINT ["/coredns"]
