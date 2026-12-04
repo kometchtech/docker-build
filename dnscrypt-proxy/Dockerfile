@@ -4,7 +4,8 @@
 FROM golang:alpine AS builder
 
 # Set build arguments
-ARG VERSION=""
+ARG VERSION="2.1.21"
+ARG DNSCRYPT_COMMIT="8b5fd43c2261519515c672e80f269f74052f0481"
 
 # Set build environment
 ENV CGO_ENABLED=0 GOOS=linux
@@ -12,13 +13,13 @@ ENV CGO_ENABLED=0 GOOS=linux
 # Install git, tzdata and setcap (libcap-utils)
 RUN apk add --no-cache git tzdata libcap-utils
 
-# Clone repository.
-# Upstream has no 2.2.21 git tag (verified with git ls-remote --tags: the newest
-# release tag is 2.1.21, commit 8b5fd43c2261519515c672e80f269f74052f0481), so a
-# SHA pin for VERSION 2.2.21 does not exist; keep the tag-based clone until the
-# version is reconciled with upstream.
+# Clone the upstream release by full commit SHA (verified with git ls-remote).
 WORKDIR /src
-RUN git clone -b ${VERSION} --depth=1 https://github.com/DNSCrypt/dnscrypt-proxy .
+RUN git init \
+    && git remote add origin https://github.com/DNSCrypt/dnscrypt-proxy.git \
+    && git fetch --depth 1 origin "${DNSCRYPT_COMMIT}" \
+    && git checkout --detach FETCH_HEAD \
+    && test "$(git rev-parse HEAD)" = "${DNSCRYPT_COMMIT}"
 
 # Build the application with cache mount for faster builds.
 # CAP_NET_BIND_SERVICE is granted on the binary so the nonroot runtime can
