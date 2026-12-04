@@ -47,12 +47,8 @@ start_daemon() {
     [ "${enabled}" = "yes" ] || return 0
     [ -x "${binary}" ] || { echo "Kea binary not found: ${binary}" >&2; exit 1; }
 
-    # -d keeps the daemon in the foreground so it can be supervised.
-    case " ${options} " in
-        *" -d "*) ;;
-        *) options="-d ${options}" ;;
-    esac
-
+    # The daemon is backgrounded below and supervised by this script; do not
+    # force Kea's -d flag, which sets maximum debug verbosity.
     echo "Starting ${name}: ${binary} -c ${config} ${options}"
     # shellcheck disable=SC2086 # options is a list of CLI flags
     "${binary}" -c "${config}" ${options} &
