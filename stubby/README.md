@@ -50,6 +50,18 @@ The entrypoint is `/usr/bin/tini -- /usr/local/bin/entrypoint.sh`; the script
 executes the command passed to it, so the default `CMD` can be overridden at
 runtime.
 
+### Security context
+
+Stubby runs as `stubby` with `CAP_NET_BIND_SERVICE` on its binary. Under
+`no-new-privileges` / `allowPrivilegeEscalation: false`, grant
+`NET_BIND_SERVICE` at runtime or use an unprivileged listen port.
+
+### Security context
+
+Stubby runs as `stubby` with `CAP_NET_BIND_SERVICE` on its binary. Under
+`no-new-privileges` / `allowPrivilegeEscalation: false`, grant
+`NET_BIND_SERVICE` at runtime or use an unprivileged listen port.
+
 ### Config
 
 The default configuration is copied from `stubby.yml.example` to
