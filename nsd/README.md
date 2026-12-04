@@ -21,7 +21,8 @@ Multi-stage build:
 ### Build
 
 The release tag comes from `nsd/VERSION` (the `VERSION` build argument in the
-Dockerfile). Run from the repository root:
+Dockerfile). The downloaded tarball is verified against the SHA-256 checksum
+published by NLnet Labs. Run from the repository root:
 
 ```sh
 docker build --build-arg VERSION="$(cat nsd/VERSION)" \
@@ -47,9 +48,14 @@ nsd -d -c /etc/nsd/nsd.conf
 ```
 
 The entrypoint (`/usr/bin/tini -- /usr/local/sbin/entrypoint.sh`) fixes up
-ownership of `/var/cache/nsd`, `/var/run/nsd` and `/etc/nsd/zones` when running
-as root, prepares `/var/cache/nsd/nsd-xfr`, and then executes the given
-command. NSD itself runs as the `nsd` user configured at build time.
+ownership of `/var/cache/nsd`, `/var/run/nsd` and `/etc/nsd/zones` only when
+running as root; the directories are already prepared and owned by `nsd` at
+build time. The container runs as the unprivileged `nsd` user, with
+`cap_net_bind_service` set on `/usr/local/sbin/nsd` so port 53 can be bound.
+A healthcheck sends a DNS query to `127.0.0.1` to verify the server responds.
+Because the container is non-root, bind-mounted cache/zone directories must be
+writable by the `nsd` user (or the container must be run with `--user 0` once to
+fix ownership).
 
 ### Paths and ports
 
@@ -60,7 +66,8 @@ command. NSD itself runs as the `nsd` user configured at build time.
 | Database / XFR state | `/var/cache/nsd/zone.db`, `/var/cache/nsd/xfrd.state` |
 | Exposed ports | `53/tcp`, `53/udp`, `8952/tcp` |
 | Stop signal | `SIGTERM` |
-| User | `nsd` |
+| User | `nsd` (non-root; `cap_net_bind_service` on `/usr/local/sbin/nsd`) |
+| Healthcheck | DNS query to `127.0.0.1` |
 
 The default timezone is `Asia/Tokyo` (`TZ`); override it with `-e TZ=...` if
 needed.
