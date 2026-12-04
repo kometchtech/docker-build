@@ -20,8 +20,7 @@ RUN git init \
     && go build -v -ldflags="-s -w" \
     && chmod 0755 glider \
     && chmod 0644 config/glider.conf.example \
-    && setcap cap_net_bind_service=+ep /go/src/github.com/nadoo/glider/glider \
-    && getcap /go/src/github.com/nadoo/glider/glider
+    && setcap cap_net_bind_service=+ep /go/src/github.com/nadoo/glider/glider
 
 # 2nd build
 FROM alpine:latest AS runtime
