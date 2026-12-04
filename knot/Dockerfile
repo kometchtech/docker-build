@@ -1,4 +1,4 @@
-# syntax = docker/dockerfile:experimental
+# syntax=docker/dockerfile:1.8.0
 # -----------------------------------------------------
 # Build stage: compile Knot DNS from source
 # -----------------------------------------------------
@@ -12,22 +12,34 @@ ARG LDFLAGS="-Wl,--as-needed -rdynamic"
 
 # Build dependencies
 ARG BUILD_BASE="build-essential autoconf automake wget libtool"
-ARG KNOT_DNS_BUILD_DEPS="${BUILD_BASE} pkg-config liblmdb-dev libmaxminddb-dev liburcu-dev libfstrm-dev \
+ARG KNOT_DNS_BUILD_DEPS="${BUILD_BASE} ca-certificates pkg-config liblmdb-dev libmaxminddb-dev liburcu-dev libfstrm-dev \
                          libprotobuf-c-dev libprotobuf-dev libedit-dev zlib1g-dev libidn2-0-dev protobuf-c-compiler libxdp-dev \
                          libmnl-dev libnghttp2-dev libngtcp2-crypto-gnutls-dev libngtcp2-dev libgnutls28-dev libbpf-dev"
 
 # Install dependencies
 RUN DEBIAN_FRONTEND=noninteractive apt-get update -qq \
-    && apt-get -y -qq install ${KNOT_DNS_BUILD_DEPS}
+    && apt-get -y -qq install --no-install-recommends ${KNOT_DNS_BUILD_DEPS} \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
 
-# Download and extract Knot DNS source
-RUN mkdir -p /tmp/root/etc/knot-dns \
-    && wget -nv https://secure.nic.cz/files/knot-dns/knot-${VERSION}.tar.xz -O /tmp/knot-${VERSION}.tar.xz \
-    && tar Jxf /tmp/knot-${VERSION}.tar.xz -C /tmp
+# Download the tarball and verify it with the checksum published upstream at
+# secure.nic.cz. KNOT_SHA256 allows an out-of-band pinned digest instead.
+ARG KNOT_SHA256=""
+WORKDIR /tmp
+RUN set -eu; \
+    wget -nv "https://secure.nic.cz/files/knot-dns/knot-${VERSION}.tar.xz" -O "knot-${VERSION}.tar.xz"; \
+    if [ -n "${KNOT_SHA256}" ]; then \
+        echo "${KNOT_SHA256}  knot-${VERSION}.tar.xz" | sha256sum -c -; \
+    else \
+        wget -nv "https://secure.nic.cz/files/knot-dns/knot-${VERSION}.tar.xz.sha256" -O "knot-${VERSION}.tar.xz.sha256"; \
+        sha256sum -c "knot-${VERSION}.tar.xz.sha256"; \
+    fi; \
+    tar Jxf "knot-${VERSION}.tar.xz" -C /tmp; \
+    rm -f "knot-${VERSION}.tar.xz" "knot-${VERSION}.tar.xz.sha256"
 
 # Build Knot DNS
-RUN cd /tmp/knot-${VERSION} \
-    && autoreconf -if \
+WORKDIR /tmp/knot-${VERSION}
+RUN autoreconf -if \
     && ./configure \
       --prefix=/usr/local \
       --with-configdir=/etc/knot \
@@ -46,7 +58,7 @@ RUN cd /tmp/knot-${VERSION} \
 
 # Copy and process sample configuration
 RUN mkdir -p /tmp/root/etc/knot-dns \
-    && cp /tmp/knot-${VERSION}/samples/knot.sample.conf.in /tmp/root/etc/knot-dns/knot.sample.conf \
+    && cp "/tmp/knot-${VERSION}/samples/knot.sample.conf.in" /tmp/root/etc/knot-dns/knot.sample.conf \
     && sed -i 's|@storage_dir@|/var/lib/knot|g' /tmp/root/etc/knot-dns/knot.sample.conf \
     && sed -i 's|@run_dir@|/run/knot|g' /tmp/root/etc/knot-dns/knot.sample.conf \
     && sed -i 's|@conf_dir@|/etc/knot|g' /tmp/root/etc/knot-dns/knot.sample.conf
@@ -58,7 +70,7 @@ FROM debian:stable-slim AS runtime
 
 # Install runtime dependencies
 ARG KNOT_DNS_RUNTIME_DEPS="libbpf1 libedit2 libfstrm0 libgnutls30 libidn2-0 liblmdb0 libmaxminddb0 tini \
-                           libmnl0 libnghttp2-14 libngtcp2-crypto-gnutls8 libngtcp2-16 libprotobuf-c1 liburcu8 libxdp1"
+                           libmnl0 libnghttp2-14 libngtcp2-crypto-gnutls8 libngtcp2-16 libprotobuf-c1 liburcu8 libxdp1 libcap2-bin"
 
 RUN DEBIAN_FRONTEND=noninteractive apt-get update -qq \
     && apt-get -y -qq install --no-install-recommends ${KNOT_DNS_RUNTIME_DEPS} \
@@ -77,11 +89,16 @@ ARG VERSION
 COPY --from=build /tmp/root/ /
 
 # Setup environment
-ENV TZ Asia/Tokyo
+ENV TZ=Asia/Tokyo \
+    PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
-# Create necessary directories
-RUN mkdir -p /run/knot /var/lib/knot \
-    && ldconfig /
+# Create the unprivileged user and all writable directories at build time,
+# then grant only the capability needed to bind DNS ports (<1024).
+RUN groupadd -r knot \
+    && useradd -r -g knot -d /var/lib/knot -s /sbin/nologin knot \
+    && mkdir -p /etc/knot /run/knot /var/lib/knot \
+    && chown -R knot:knot /etc/knot /run/knot /var/lib/knot \
+    && setcap 'cap_net_bind_service=+ep' "$(command -v knotd)"
 
 # Configure entrypoint
 COPY entrypoint.sh /usr/local/sbin/
@@ -95,6 +112,8 @@ WORKDIR /etc/knot-dns
 
 # Handle service termination gracefully
 STOPSIGNAL SIGTERM
+
+USER knot
 
 # Define entrypoint
 ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/sbin/entrypoint.sh"]
