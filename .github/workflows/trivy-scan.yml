@@ -1,0 +1,102 @@
+name: Trivy Security Scan
+
+on:
+  schedule:
+    # 09:00 JST every Monday
+    - cron: '0 0 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      images: ${{ steps.targets.outputs.images }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Find published image targets
+        id: targets
+        run: |
+          images=$(git ls-files '*/Dockerfile' \
+            | xargs -r -n1 dirname \
+            | xargs -r -n1 basename \
+            | sort -u \
+            | jq -R -s -c 'split("\n")[:-1]')
+          echo "images=${images}" >> "$GITHUB_OUTPUT"
+          echo "Targets: ${images}"
+
+  dockerfile-config:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Stage current Dockerfiles only
+        run: |
+          mkdir -p scan-targets
+          git ls-files '*/Dockerfile*' \
+            | grep -E '/Dockerfile(\.(alpha|beta))?$' \
+            | while read -r file; do
+                mkdir -p "scan-targets/$(dirname "${file}")"
+                cp "${file}" "scan-targets/${file}"
+              done
+
+      - name: Run Trivy config scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: config
+          scan-ref: scan-targets
+          format: sarif
+          output: trivy-config.sarif
+          severity: CRITICAL,HIGH,MEDIUM
+          exit-code: '0'
+
+      - name: Upload SARIF
+        uses: github/codeql-action/upload-sarif@v4.39.5
+        with:
+          sarif_file: trivy-config.sarif
+          category: trivy-dockerfile-config
+
+  image-scan:
+    needs: prepare
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJson(needs.prepare.outputs.images) }}
+    steps:
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Run Trivy image scan
+        id: scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        continue-on-error: true
+        with:
+          image-ref: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}:latest
+          format: sarif
+          output: trivy-${{ matrix.image }}.sarif
+          severity: CRITICAL,HIGH
+          exit-code: '0'
+
+      - name: Upload SARIF
+        if: ${{ hashFiles(format('trivy-{0}.sarif', matrix.image)) != '' }}
+        uses: github/codeql-action/upload-sarif@v4.39.5
+        with:
+          sarif_file: trivy-${{ matrix.image }}.sarif
+          category: trivy-image-${{ matrix.image }}
