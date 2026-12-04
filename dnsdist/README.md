@@ -51,6 +51,8 @@ docker run -d --name dnsdist \
 | User / group | `_dnsdist` / `_dnsdist` |
 | `TZ` | `Asia/Tokyo` |
 
+The container starts as `_dnsdist`. A mounted `dnsdist.yaml` must be readable by that user (for example `chmod 0644` or `chown` to a matching UID); root-owned `0600` files cannot be read after privileges are dropped.
+
 The entrypoint (`/usr/local/bin/entrypoint.sh`, started via `tini`) executes any
 arguments passed to it. If no arguments are supplied at all, it falls back to
 `dnsdist --supervised --disable-syslog --log-timestamps -u _dnsdist -g _dnsdist --config /etc/dnsdist/dnsdist.yaml`.
