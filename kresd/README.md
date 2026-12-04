@@ -100,3 +100,7 @@ kept only for background: [issue #2](https://github.com/kometchtech/docker-build
 ### Document page
 
 <https://knot-resolver.readthedocs.io/en/stable/>
+
+> Upgrading from the previous root-running image with an existing
+> `/var/cache/knot-resolver` volume requires a one-time ownership migration
+> (`chown -R knot-resolver:knot-resolver <volume>`) before starting this image.
