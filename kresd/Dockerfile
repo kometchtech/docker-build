@@ -43,6 +43,7 @@ RUN set -eu; \
     fi; \
     sed 's/unit_tests=enabled/unit_tests=disabled/g' -i distro/pkg/deb/rules; \
     sed -e '/unit_tests=disabled/a -Ddoc=disabled \' -i distro/pkg/deb/rules; \
+    git add -A && git -c user.name='Docker Build' -c user.email=docker-build@knot-resolver commit -m TMP; \
     /root/.local/bin/apkg build-dep -y && \
     /root/.local/bin/apkg build
 
