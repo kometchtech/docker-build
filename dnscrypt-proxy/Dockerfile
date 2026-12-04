@@ -1,30 +1,38 @@
-# syntax = docker/dockerfile:experimental
+# syntax=docker/dockerfile:1.8.0
 
 # Build stage
 FROM golang:alpine AS builder
 
 # Set build arguments
-ARG VERSION=""
+ARG VERSION="2.1.21"
+ARG DNSCRYPT_COMMIT="4e175a12a9a5b5cdc43ad455c8530ba5646b2976"
 
 # Set build environment
 ENV CGO_ENABLED=0 GOOS=linux
 
-# Install git
-RUN apk add --no-cache git tzdata
+# Install git, tzdata and setcap (libcap-utils)
+RUN apk add --no-cache git tzdata libcap-utils
 
-# Clone repository
+# Clone the upstream release by full commit SHA (verified with git ls-remote).
 WORKDIR /src
-RUN git clone -b ${VERSION} --depth=1 https://github.com/DNSCrypt/dnscrypt-proxy .
+RUN git init \
+    && git remote add origin https://github.com/DNSCrypt/dnscrypt-proxy.git \
+    && git fetch --depth 1 origin "${DNSCRYPT_COMMIT}" \
+    && git checkout --detach FETCH_HEAD \
+    && test "$(git rev-parse HEAD)" = "${DNSCRYPT_COMMIT}"
 
-# Build the application with cache mount for faster builds
+# Build the application with cache mount for faster builds.
+# CAP_NET_BIND_SERVICE is granted on the binary so the nonroot runtime can
+# listen on port 53 without root privileges.
+WORKDIR /src/dnscrypt-proxy
 RUN --mount=type=cache,target=/root/.cache/go-build \
-    cd /src/dnscrypt-proxy && \
     go build -v -tags "osusergo netgo" \
              -ldflags '-extldflags "-static -s -w"' \
-             -o /go/bin/dnscrypt-proxy
+             -o /go/bin/dnscrypt-proxy \
+    && setcap 'cap_net_bind_service=+ep' /go/bin/dnscrypt-proxy
 
 # Final stage
-FROM gcr.io/distroless/static-debian13
+FROM gcr.io/distroless/static-debian13:nonroot
 
 # Environment variables
 ENV PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
@@ -33,12 +41,15 @@ ENV PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
 # Expose DNS ports
 EXPOSE 53/TCP 53/UDP
 
-# Copy binary and config files from builder
+# Copy binary and config files from builder. The example config caches resolver
+# lists in its working directory, so make that directory writable by nonroot.
 COPY --from=builder /go/bin/dnscrypt-proxy /
-COPY --from=builder /src/dnscrypt-proxy/example-* /etc/dnscrypt-proxy/
+COPY --from=builder --chown=65532:65532 /src/dnscrypt-proxy/example-* /etc/dnscrypt-proxy/
 
 # Set working directory
 WORKDIR /etc/dnscrypt-proxy/
+
+USER nonroot:nonroot
 
 # Define default command
 CMD ["/dnscrypt-proxy", "-config", "/etc/dnscrypt-proxy/example-dnscrypt-proxy.toml"]
