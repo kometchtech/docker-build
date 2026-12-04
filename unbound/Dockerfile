@@ -88,7 +88,6 @@ RUN set -eu; \
     curl -fsSL "https://www.internic.net/domain/named.root" -o /usr/share/unbound/bootstrap/named.root; \
     /usr/local/sbin/unbound-anchor -a /usr/share/unbound/bootstrap/root.key || :; \
     test -s /usr/share/unbound/bootstrap/root.key; \
-    /usr/local/sbin/unbound-control-setup -d /usr/share/unbound/control; \
     chown -R unbound:unbound /usr/share/unbound
 
 # Allow the unprivileged process to bind the privileged DNS ports.
