@@ -8,7 +8,7 @@ ARG VERSION=6.0.11
 # Published commit for each supported release tag (GitLab API). Submodule
 # revisions are pinned by the gitlinks in this commit.
 ARG KNOT_RESOLVER_COMMIT=""
-ARG BUILD_PKGS="apt-transport-https ca-certificates wget pipx devscripts mkdocs git"
+ARG BUILD_PKGS="build-essential apt-transport-https ca-certificates wget pipx devscripts mkdocs git"
 
 # Install build dependencies
 RUN DEBIAN_FRONTEND=noninteractive apt-get update -qq && \
