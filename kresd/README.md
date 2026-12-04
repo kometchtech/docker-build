@@ -38,22 +38,24 @@ docker run -d --name kresd \
   kometchtech/kresd:latest
 ```
 
-The container runs:
+The container runs as non-root `knot-resolver`:
 
 ```bash
-/usr/bin/knot-resolver -c /etc/knot-resolver/config.yaml
+/usr/bin/tini -- /usr/local/bin/entrypoint.sh -c /etc/knot-resolver/config.yaml
 ```
 
-`ENTRYPOINT` is `/usr/bin/knot-resolver` and `CMD` is
-`-c /etc/knot-resolver/config.yaml`; pass arguments after the image name to
-override the default command. The default configuration is copied from
-`config.example.docker.yaml` in the Knot Resolver source tree. The image also
-contains `/usr/local/bin/entrypoint.sh`, but it is not used as the container
-entrypoint.
+`ENTRYPOINT` is `["/usr/bin/tini", "--", "/usr/local/bin/entrypoint.sh"]` and
+`CMD` is `["-c", "/etc/knot-resolver/config.yaml"]`. The entrypoint passes flag
+arguments to `/usr/bin/knot-resolver`, the YAML-aware CLI that supervises
+`kresd`; other arguments are executed directly. The default configuration is
+copied from `config.example.docker.yaml` in the Knot Resolver source tree.
 
-The build rewrites the resolver user and group from `knot-resolver` to `root`
-so file and directory permission checks succeed. Lua configuration examples
-that call `user('knot', 'knot')` therefore do not match this image.
+The build no longer rewrites the resolver user/group to `root`. The image runs
+as `knot-resolver` with `CAP_NET_BIND_SERVICE` on `/usr/sbin/kresd` and the
+config/cache directories chowned at build time. Lua configuration examples that
+call `user('knot', 'knot')` do not match this image; use `knot-resolver` (or the
+default) instead. The trust anchor in `/var/cache/knot-resolver/root.keys` is
+kept between restarts and is only removed when `RESET_TRUST_ANCHOR=1` is set.
 
 ### Docker Compose
 
