@@ -1,10 +1,15 @@
 #!/bin/bash
 
-set -o pipefail
+set -eo pipefail
 
-set +e
+# Refuse to run with root privileges; the image runs as USER zabbix.
+if [ "$(id -u)" = "0" ]; then
+    echo "ERROR: zabbix-agent2 must not run as root" >&2
+    exit 1
+fi
 
-# Script trace mode
+# Script trace mode is off by default (opt-in only).
+: "${DEBUG_MODE:=false}"
 if [ "${DEBUG_MODE}" == "true" ]; then
     set -o xtrace
 fi
@@ -14,6 +19,11 @@ fi
 : ${ZBX_SERVER_HOST:="zabbix-server"}
 # Default Zabbix server port number
 : ${ZBX_SERVER_PORT:="10051"}
+
+# Keep privileged agent features off unless explicitly enabled.
+: "${ZBX_ENABLEREMOTECOMMANDS:=0}"
+: "${ZBX_LOGREMOTECOMMANDS:=0}"
+: "${ZBX_UNSAFEUSERPARAMETERS:=0}"
 
 # Default directories
 # User 'zabbix' home directory
@@ -172,11 +182,7 @@ prepare_zbx_agent_config() {
     update_config_var $ZBX_AGENT_CONFIG "TLSPSKIdentity" "${ZBX_TLSPSKIDENTITY}"
     update_config_var $ZBX_AGENT_CONFIG "TLSPSKFile" "${ZBX_TLSPSKFILE}"
 
-    if [ "$(id -u)" != '0' ]; then
-        update_config_var $ZBX_AGENT_CONFIG "User" "$(whoami)"
-    else
-        update_config_var $ZBX_AGENT_CONFIG "AllowRoot" "1"
-    fi
+    update_config_var $ZBX_AGENT_CONFIG "User" "$(id -un)"
 }
 
 prepare_agent() {
