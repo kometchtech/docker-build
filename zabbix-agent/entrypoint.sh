@@ -2,9 +2,6 @@
 
 set -eo pipefail
 
-set +e
-
-
 # Type of Zabbix component
 # Possible values: [server, proxy, agent, web, dev]
 zbx_type=agent
@@ -16,6 +13,11 @@ ZBX_SERVER_NAME=${ZBX_SERVER_NAME:-"Zabbix docker"}
 ZBX_SERVER_HOST=${ZBX_SERVER_HOST:-"zabbix-server"}
 # Default Zabbix server port number
 ZBX_SERVER_PORT=${ZBX_SERVER_PORT:-"10051"}
+
+# Keep privileged agent features off unless explicitly enabled.
+: "${ZBX_ENABLEREMOTECOMMANDS:=0}"
+: "${ZBX_LOGREMOTECOMMANDS:=0}"
+: "${ZBX_UNSAFEUSERPARAMETERS:=0}"
 
 # Default directories
 # User 'zabbix' home directory
@@ -287,7 +289,7 @@ if [ "$1" != "" ]; then
     exec "$@"
 elif [ "$zbx_type" == "agent" ]; then
     echo "** Starting Zabbix agent"
-    exec su zabbix -s "/bin/bash" -c "/usr/sbin/zabbix_agentd --foreground -c /etc/zabbix/zabbix_agentd.conf"
+    exec /usr/sbin/zabbix_agentd --foreground -c /etc/zabbix/zabbix_agentd.conf
 else
     echo "Unknown instructions. Exiting..."
     exit 1
