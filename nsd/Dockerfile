@@ -98,7 +98,7 @@ COPY entrypoint.sh /usr/local/sbin/
 RUN chmod +x /usr/local/sbin/entrypoint.sh \
     && ldconfig \
     && setcap cap_net_bind_service=+ep /usr/local/sbin/nsd \
-    && chown -R nsd:nsd /etc/nsd /var/cache/nsd /var/run/nsd \
+    && chown -R nsd:nsd /etc/nsd/zones /var/cache/nsd /var/run/nsd \
     && chmod 1777 /tmp
 
 # Run as an unprivileged user; cap_net_bind_service on nsd allows binding port 53
@@ -110,7 +110,7 @@ STOPSIGNAL SIGTERM
 
 # A DNS response from the local server means NSD is serving
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
-    CMD drill @127.0.0.1 example.local SOA | grep -q 'rcode:' || exit 1
+    CMD nsd-control status >/dev/null 2>&1 || exit 1
 
 # Set entrypoint and default command
 ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/sbin/entrypoint.sh"]

@@ -14,7 +14,8 @@ update_zones() {
 # Only root can change ownership/permissions. The image build pre-creates and
 # chowns the runtime directories, so this is a no-op when running as the nsd user.
 if [ "$(id -u)" = '0' ]; then
-    chown -R nsd:nsd /var/cache/nsd /var/run/nsd /etc/nsd/zones /etc/nsd
+    # Do not touch /etc/nsd itself: it may be a read-only config mount.
+    chown -R nsd:nsd /var/cache/nsd /var/run/nsd /etc/nsd/zones
     chmod 0755 /var/cache/nsd /var/run/nsd /etc/nsd/zones
     chmod 1777 /tmp
 
