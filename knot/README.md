@@ -74,3 +74,15 @@ daemon and an exited `knotd` stops the container.
 - `STOPSIGNAL SIGTERM`
 - `ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/sbin/entrypoint.sh"]`
 - The entrypoint `exec`s `knotd`; no `tail -f /dev/null` fallback is used.
+
+> Upgrading from the previous root-running image with an existing
+> `/var/lib/knot` volume requires a one-time ownership migration
+> (`chown -R knot:knot <volume>`) before starting this image.
+
+> Upgrading from the previous root-running image with an existing
+> `/var/lib/knot` volume requires a one-time ownership migration
+> (`chown -R knot:knot <volume>`) before starting this image.
+
+> Upgrading from the previous root-running image with an existing
+> `/var/lib/knot` volume requires a one-time ownership migration
+> (`chown -R knot:knot <volume>`) before starting this image.
