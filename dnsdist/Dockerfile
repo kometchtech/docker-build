@@ -1,4 +1,4 @@
-# syntax = docker/dockerfile:experimental
+# syntax=docker/dockerfile:1.8.0
 
 # Common build stage with shared dependencies
 FROM rust:latest AS common_build
@@ -24,11 +24,13 @@ ENV CXX=clang++
 # Quiche build stage
 FROM common_build AS quiche-build
 
-ARG QUICHE_VERSION=0.24.2
+ARG QUICHE_VERSION=0.29.3
 
+# Upstream quiche releases do not publish a checksum file for the GitHub
+# source tarball, so there is no official digest to verify against here.
 # Download and build quiche
-RUN cd /quiche \
-    && curl -SL "https://github.com/cloudflare/quiche/archive/refs/tags/${QUICHE_VERSION}.tar.gz" -o quiche.tar.gz \
+WORKDIR /quiche
+RUN curl -SL "https://github.com/cloudflare/quiche/archive/refs/tags/${QUICHE_VERSION}.tar.gz" -o quiche.tar.gz \
     && tar xf quiche.tar.gz --strip-components=1 \
     && rm quiche.tar.gz \
     # Disable SONAME in the quiche shared library
@@ -66,7 +68,7 @@ ARG LUAVER=lua5.3
 # Additional build dependencies
 ARG BUILD_PKGS="pkgconf libboost-all-dev libsodium-dev libprotobuf-c-dev libre2-dev libsnmp-dev \
                libedit-dev libssl-dev libnghttp2-dev libgnutls28-dev libxdp-dev libbpf-dev ca-certificates libfstrm-dev \
-               libcap-dev libyaml-cpp-dev libcdb-dev liblmdb-dev libluajit-5.1-dev pkg-config equivs"
+               libcap-dev libcap2-bin libyaml-cpp-dev libcdb-dev liblmdb-dev libluajit-5.1-dev pkg-config equivs"
 
 # Install additional dev packages
 RUN apt-get update -qq \
@@ -78,7 +80,10 @@ RUN apt-get update -qq \
 COPY --from=quiche-build /opt/lib /opt/lib
 COPY --from=quiche-build /opt/include /opt/include
 
-# Download dnsdist source
+# Download dnsdist source.
+# PowerDNS publishes detached OpenPGP signatures (.asc/.sig) for this tarball
+# but no checksum file, so there is no digest to verify without pinning the
+# signing key; no hash is invented here.
 RUN curl -SL "https://downloads.powerdns.com/releases/dnsdist-${VERSION}.tar.xz" -o dnsdist.tar.xz \
     && tar xf dnsdist.tar.xz --strip-components=1 -C /usr/src \
     && rm dnsdist.tar.xz \
@@ -98,8 +103,8 @@ ARG DNSDIST_LDFLAGS="-latomic -fuse-ld=lld -Wl,--build-id=sha1 -ldl -L/opt/lib"
 ARG DNSDIST_CPPFLAGS="-I/opt/include"
 
 # Build dnsdist with meson
-RUN cd /usr/src \
-    && BUILDDIR=$(mktemp -d) \
+WORKDIR /usr/src
+RUN BUILDDIR=$(mktemp -d) \
     && ARCH=$(dpkg --print-architecture) \
     && export PKG_CONFIG_PATH=/opt/lib/pkgconfig:/usr/lib/pkgconfig:/usr/lib/${ARCH}-linux-gnu/pkgconfig \
     && export CARGO_TARGET_DIR=/tmp/cargo-target \
@@ -140,8 +145,13 @@ RUN cd /usr/src \
     && rm -rf /tmp/root/usr/local/share/doc/* \
     && rm -rf ${BUILDDIR} /tmp/cargo-target
 
+# Allow the unprivileged runtime user to bind privileged ports (53, 443, 853)
+RUN setcap 'cap_net_bind_service=+ep' /tmp/root/usr/local/bin/dnsdist \
+    && getcap /tmp/root/usr/local/bin/dnsdist
+
 # Generate runtime dependencies information
-RUN cd /tmp && mkdir -p /tmp/root/tmp && mkdir debian && \
+WORKDIR /tmp
+RUN mkdir -p /tmp/root/tmp && mkdir debian && \
     echo 'Source: docker-deps-for-dnsdist' > debian/control && \
     dpkg-shlibdeps /tmp/root/usr/local/bin/dnsdist && \
     sed 's/^shlibs:Depends=/Depends: /' debian/substvars >> debian/control && \
@@ -162,12 +172,13 @@ ARG RUN_PKGS="tini libcap2-bin ca-certificates"
 
 RUN apt-get update -qq \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ${RUN_PKGS} \
-    && apt-get install -y /tmp/equivs-dummy_1.0_all.deb \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends /tmp/equivs-dummy_1.0_all.deb \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/* /tmp/equivs-dummy_1.0_all.deb \
     && groupadd _dnsdist \
     && useradd -g _dnsdist -s /dev/null -d /etc _dnsdist \
-    && mkdir -p /opt/lib
+    && mkdir -p /opt/lib /etc/dnsdist /var/log/dnsdist \
+    && chown -R _dnsdist:_dnsdist /etc/dnsdist /var/log/dnsdist
 
 # Final stage
 FROM runtime
@@ -182,10 +193,13 @@ COPY entrypoint.sh /usr/local/bin/
 RUN echo "/opt/lib" > /etc/ld.so.conf.d/opt.conf && \
     ldconfig
 
-# Set up working directory and permissions
+# Set up working directory and permissions.
+# Re-apply the capability after COPY in case file xattrs were dropped.
 WORKDIR /etc/dnsdist
 RUN chmod 1777 /tmp \
-    && chmod +x /usr/local/bin/entrypoint.sh
+    && chmod +x /usr/local/bin/entrypoint.sh \
+    && setcap 'cap_net_bind_service=+ep' /usr/local/bin/dnsdist \
+    && getcap /usr/local/bin/dnsdist
 
 # Publish ports
 EXPOSE 53/tcp 53/udp 443/tcp 853/tcp 8083/tcp 8443/tcp 8443/udp
@@ -193,12 +207,15 @@ EXPOSE 53/tcp 53/udp 443/tcp 853/tcp 8083/tcp 8443/tcp 8443/udp
 # Service running
 STOPSIGNAL SIGTERM
 
-# Health check and entrypoint
-HEALTHCHECK CMD ["dnsdist", "-e", "showVersion()", "||", "exit", "1"]
+# Health check (shell form: the exec form cannot interpret `|| exit 1`)
+HEALTHCHECK CMD dnsdist -e 'showVersion()' || exit 1
 
-# Entrypoint
+# Entrypoint. No -u/-g here: the container already runs as _dnsdist.
 ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/entrypoint.sh"]
-CMD ["dnsdist", "--supervised", "--disable-syslog", "-u", "_dnsdist", "-g", "_dnsdist"]
+CMD ["dnsdist", "--supervised", "--disable-syslog"]
+
+# Run unprivileged; cap_net_bind_service on the binary permits low-port binding.
+USER _dnsdist
 
 # Labels placed at end to minimize impact on build caching
 LABEL maintainer="kometchtech <kometch@gmail.com>" \
