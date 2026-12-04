@@ -169,6 +169,10 @@ COPY --from=kea-builder /opt/kea /
 # Add entrypoint script; grant only the capabilities needed for privileged
 # DHCP/DHCPv6 ports instead of running the daemons as root.
 COPY entrypoint.sh /usr/local/bin/
+# COPY --from=kea-builder recreated /usr/local/var/run/kea with root
+# ownership; restore the unprivileged owner before dropping privileges.
+RUN chown -R kea:kea /etc/kea /var/lib/kea /usr/local/var/run/kea /usr/local/var/log
+
 RUN chmod +x /usr/local/bin/entrypoint.sh \
     && ldconfig \
     && kea-dhcp4 -v \
