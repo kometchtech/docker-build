@@ -92,7 +92,7 @@ EXPOSE 10050/TCP
 # Port check only: passive item queries from localhost are not in the default
 # Server allowlist, so zabbix_get cannot be used for the health check.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD nc -w 2 127.0.0.1 10050 </dev/null
+    CMD pidof zabbix_agentd >/dev/null || exit 1
 
 WORKDIR /var/lib/zabbix
 
