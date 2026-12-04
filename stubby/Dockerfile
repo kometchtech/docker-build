@@ -103,10 +103,9 @@ RUN unbound-anchor -v -a "/tmp/root/etc/unbound/getdns-root.key" \
         -o /tmp/root-anchors.xml \
     && curl -fSsL --retry 3 https://data.iana.org/root-anchors/checksums-sha256.txt \
         -o /tmp/checksums-sha256.txt \
-    && expected=$(grep -E '^[0-9a-f]{64}  root-anchors\.xml$' /tmp/checksums-sha256.txt | cut -d' ' -f1) \
-    && actual=$(sha256sum /tmp/root-anchors.xml | cut -d' ' -f1) \
-    && [ -n "$expected" ] \
-    && [ "$expected" = "$actual" ] \
+    && grep -E '^[0-9a-f]{64}  root-anchors\.xml$' /tmp/checksums-sha256.txt > /tmp/root-anchors.sha256 \
+    && test -s /tmp/root-anchors.sha256 \
+    && (cd /tmp && sha256sum -c /tmp/root-anchors.sha256) \
     && cp /tmp/root-anchors.xml /tmp/root/root/.getdns/root-anchors.xml
 
 
