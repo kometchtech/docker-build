@@ -19,7 +19,8 @@ if [ ! -f "${KEACTRL_CONF}" ]; then
 fi
 
 mkdir -p "${RUNPATH}"
-chmod 750 "${RUNPATH}"
+# The directory is pre-created and owned by kea at build time; do not
+# attempt a chmod here (it fails when the path is a root-owned mount).
 
 # Remove stale PID files from an earlier run. The run directory is created
 # and chowned to kea at build time, so no root-only chown is needed here.
