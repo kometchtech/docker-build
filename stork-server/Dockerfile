@@ -50,7 +50,9 @@ COPY --from=builder /src/stork/dist/server/ /
 # COPY recreates these directories with root ownership; the server creates
 # authentication-methods icons at runtime, so it must own the assets directory.
 RUN chown stork:stork /etc/stork \
-    && chown -R stork:stork /usr/share/stork/www/assets
+    && chown -R stork:stork /usr/share/stork/www/assets \
+    && chown stork:stork /usr/share/stork/www/index.html \
+    && chown stork:stork /usr/share/stork/www/index.html
 
 # Run unprivileged; all listening ports are >1024, so no capability is needed.
 USER stork
