@@ -3,65 +3,53 @@
 set -eo pipefail
 
 ETC="/etc/unbound"
-NAMED_ROOT_URL="https://www.internic.net/domain/named.root"
+BOOTSTRAP="/usr/share/unbound/bootstrap"
+CONTROL="/usr/share/unbound/control"
 
 # Function to log messages
 log() {
     echo "[$(date +'%Y-%m-%d %H:%M:%S')] $*"
 }
 
-# Function to setup unbound control
-setup_unbound_control() {
-    if [ ! -f "${ETC}/unbound_server.pem" ]; then
-        log "Setting up unbound-control..."
-        unbound-control-setup
-    fi
-}
+# Copy build-time generated files into the config directory. Everything is
+# local: no downloads and no root-only setup at container runtime.
+install_bootstrap() {
+    local src dst
 
-# Function to generate root.key
-generate_root_key() {
-    if [ ! -f "${ETC}/root.key" ]; then
-        log "Generating root.key..."
-        unbound-anchor -a "${ETC}/root.key" || log "Warning: Failed to generate root.key"
-        chown unbound:unbound "${ETC}/root.key"
-    fi
-}
-
-# Function to download named.root
-download_named_root() {
-    local need_download=false
-    
-    # Check if file exists
-    if [ ! -f "${ETC}/named.root" ]; then
-        need_download=true
-    else
-        # Check if remote file is newer than local file
-        local remote_modified=$(curl -sI "${NAMED_ROOT_URL}" | grep -i Last-Modified | awk '{print $2, $3, $4, $5, $6}')
-        local local_modified=$(stat -c %y "${ETC}/named.root" | awk '{print $1, $2}')
-        
-        if [ "${remote_modified}" != "${local_modified}" ]; then
-            need_download=true
+    # Root hints and trust anchor are pre-baked into the image.
+    for name in named.root root.key; do
+        src="${BOOTSTRAP}/${name}"
+        dst="${ETC}/${name}"
+        if [ -f "${src}" ] && [ ! -e "${dst}" ]; then
+            if cp "${src}" "${dst}" 2>/dev/null; then
+                chmod 0640 "${dst}" 2>/dev/null || :
+                log "Installed ${name} from image bootstrap data"
+            else
+                log "Warning: could not install ${name}; /etc/unbound may be read-only"
+            fi
         fi
-    fi
-    
-    if [ "${need_download}" = true ]; then
-        log "Downloading named.root..."
-        curl -o "${ETC}/named.root" -fsSL "${NAMED_ROOT_URL}" || log "Warning: Failed to download named.root"
+    done
+
+    # Generate unique control credentials on first start; never bake a
+    # shared private key into the image.
+    if [ ! -f "${ETC}/unbound_server.key" ]; then
+        if unbound-control-setup -d "${ETC}" >/dev/null 2>&1; then
+            log "Generated unbound-control credentials"
+        else
+            log "Warning: could not generate unbound-control credentials"
+        fi
     fi
 }
 
 # Main function
 main() {
-    # Setup required files
-    setup_unbound_control
-    generate_root_key
-    download_named_root
-    
+    install_bootstrap
+
     # Check if the first argument is a flag
     if [ "${1#-}" != "$1" ]; then
         set -- unbound "$@"
     fi
-    
+
     # Execute the command
     log "Starting Unbound..."
     exec "$@"
