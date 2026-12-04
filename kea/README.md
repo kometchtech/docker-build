@@ -19,10 +19,18 @@ docker build --build-arg VERSION="$(cat kea/VERSION)" -t kea:direct-api-test kea
 
 | 項目 | 値 |
 | --- | --- |
-| 公開ポート | `67/udp`, `68/udp`, `547/tcp`, `547/udp`, `8080/tcp`, `8000/tcp`, `8004/tcp`, `8006/tcp` |
+| 公開ポート | `67/udp`, `547/tcp`, `547/udp`, `8080/tcp` |
+| 実行ユーザー | 非 root の `kea`（`CAP_NET_BIND_SERVICE` と `CAP_NET_RAW` のみ） |
 | エントリーポイント | `/usr/bin/tini -- /usr/local/bin/entrypoint.sh` |
 | 作業ディレクトリ | `/etc/kea` |
 | `TZ` | `Asia/Tokyo` |
+
+`entrypoint.sh` は `keactrl.conf` の設定とパスを読み、有効な DHCPv4 / DHCPv6 を
+直接フォアグラウンドで起動して監視します。`tail -f /dev/null` は使わず、シグナルは
+デーモンへ転送され、デーモンが終了するとコンテナも停止します。`/etc/kea` と実行時
+ディレクトリはビルド時に `kea` 所有で作成されています。
+UDP 68 と管理 / API ポート 8000 / 8004 / 8006 は `EXPOSE` していないため、
+必要な場合は `-p` で明示してください。
 
 ## DHCP パケットを配布せずに起動を確認する
 
@@ -38,9 +46,10 @@ docker run -d --name kea-direct-api --network host \
 docker logs kea-direct-api
 ```
 
-設定例では DHCPv4 と DHCPv6 を `keactrl` で起動し、DDNS / NETCONF は起動しません。
-設定ファイルは `/etc/kea`、実行ファイルは `/usr/local/sbin` を明示しています。
-この指定により、生成された `keactrl.conf` が `/usr/local/etc/kea` を参照する場合の
+設定例では DHCPv4 と DHCPv6 を有効にし、DDNS / NETCONF は起動しません。
+エントリーポイントは `keactrl.conf` から有効なサービスとパスを読み、各デーモンを
+直接起動します。設定ファイルは `/etc/kea`、実行ファイルは `/usr/local/sbin` を明示
+しているため、生成された `keactrl.conf` が `/usr/local/etc/kea` を参照する場合の
 設定ファイルの読み込み失敗も避けられます。
 
 | サービス | 同じホストからの接続先 |
