@@ -67,8 +67,8 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get update -qq && \
     && rm -rf /var/lib/apt/lists/*
 
 # Create unbound user and group up front so every later RUN can chown as needed.
-RUN groupadd -r unbound \
-    && useradd -r -g unbound -s /usr/sbin/nologin -d /etc/unbound unbound
+RUN groupadd -r -g 999 unbound \
+    && useradd -r -u 999 -g 999 -s /usr/sbin/nologin -d /etc/unbound unbound
 
 # Copy Unbound files from build stage
 COPY --from=build /tmp/root/ /
