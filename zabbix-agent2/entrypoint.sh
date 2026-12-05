@@ -120,6 +120,14 @@ prepare_zbx_agent_config() {
     echo "** Preparing Zabbix agent configuration file"
     ZBX_AGENT_CONFIG=$ZABBIX_ETC_DIR/zabbix_agent2.conf
 
+    # A read-only config means the environment-driven security
+    # overrides cannot be applied. Fail closed unless the operator
+    # explicitly accepts the settings already present in the file.
+    if [ ! -w "${ZBX_AGENT_CONFIG}" ] && [ "${ZBX_ALLOW_READONLY_CONFIG:-0}" != "1" ]; then
+        echo "**** ERROR: ${ZBX_AGENT_CONFIG} is not writable; set ZBX_ALLOW_READONLY_CONFIG=1 to accept its existing security settings" >&2
+        exit 1
+    fi
+
     : ${ZBX_PASSIVESERVERS:=""}
     : ${ZBX_ACTIVESERVERS:=""}
 
