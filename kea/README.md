@@ -24,6 +24,7 @@ docker build --build-arg VERSION="$(cat kea/VERSION)" -t kea:direct-api-test kea
 | エントリーポイント | `/usr/bin/tini -- /usr/local/bin/entrypoint.sh` |
 | 作業ディレクトリ | `/etc/kea` |
 | `TZ` | `Asia/Tokyo` |
+| Lease directory | `/var/lib/kea` (`/usr/local/var/lib/kea` is a symlink to it) |
 
 `entrypoint.sh` は `keactrl.conf` の設定とパスを読み、有効な DHCPv4 / DHCPv6 を
 直接フォアグラウンドで起動して監視します。`tail -f /dev/null` は使わず、シグナルは
