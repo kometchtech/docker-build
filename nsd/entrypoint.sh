@@ -93,6 +93,10 @@ setup_remote_control() {
         fi
         rm -f "${cfg}.add"
     fi
+
+    # The copy may contain TSIG secrets: keep the source file permissions
+    # after all rewrites so secrets are not exposed on the cache volume.
+    chmod --reference=/etc/nsd/nsd.conf "${cfg}" 2>/dev/null || chmod 0600 "${cfg}"
 }
 
 setup_remote_control
