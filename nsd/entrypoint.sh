@@ -52,7 +52,7 @@ setup_remote_control() {
     # definitions, ACLs) are mounted under /etc/nsd. Resolve relative paths.
     chroot_dir=$(sed -nE 's|^[[:space:]]*chroot:[[:space:]]*"([^"]*)".*|\1|p' "${cfg}" | head -1)
     include_prefix="${chroot_dir}/etc/nsd"
-    sed -i -E "s|^([[:space:]]*include:[[:space:]]*)"([^/][^"]*)"|\1"${include_prefix}/\2"|" "${cfg}"
+    sed -i -E 's|^([[:space:]]*include:[[:space:]]*)"([^/][^"]*)"|\1"'"${include_prefix}"'/\2"|' "${cfg}"
 
     if [ ! -d /etc/nsd/zones ]; then
         if grep -qE '^[[:space:]]*zonesdir:' "${cfg}"; then
