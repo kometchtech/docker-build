@@ -45,6 +45,10 @@ setup_remote_control() {
     # emitting duplicate server:/remote-control: blocks.
     cp /etc/nsd/nsd.conf "${cfg}"
 
+    # The copy lives in /var/cache/nsd, but included files (TSIG keys, zone
+    # definitions, ACLs) are mounted under /etc/nsd. Resolve relative paths.
+    sed -i -E 's|^([[:space:]]*include:[[:space:]]*)"([^/][^"]*)"|\1"/etc/nsd/\2"|' "${cfg}"
+
     if [ ! -d /etc/nsd/zones ]; then
         if grep -qE '^[[:space:]]*zonesdir:' "${cfg}"; then
             sed -i -E 's|^([[:space:]]*)zonesdir:.*|\1zonesdir: "/var/cache/nsd/zones"|' "${cfg}"
