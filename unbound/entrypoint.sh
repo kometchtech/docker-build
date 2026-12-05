@@ -48,10 +48,9 @@ include: "/etc/unbound/unbound.conf"
 server:
     chroot: ""
     pidfile: "/var/run/unbound/unbound.pid"
+# Only redirect the credential paths. control-enable/interface/port come
+# from the included config, avoiding a second control socket.
 remote-control:
-    control-enable: yes
-    control-interface: 127.0.0.1
-    control-port: 8953
     server-key-file: "/var/lib/unbound/unbound_server.key"
     server-cert-file: "/var/lib/unbound/unbound_server.pem"
     control-key-file: "/var/lib/unbound/unbound_control.key"
