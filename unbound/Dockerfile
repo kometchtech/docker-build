@@ -113,7 +113,7 @@ WORKDIR /etc/unbound
 
 # Tuned healthcheck: fail fast on a hung control socket, allow time to start.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-  CMD unbound-control status || exit 1
+  CMD unbound-control -c /var/lib/unbound/unbound.conf.runtime status || exit 1
 
 # Drop root privileges for the running container.
 USER unbound
