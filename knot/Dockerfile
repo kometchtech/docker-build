@@ -120,6 +120,10 @@ STOPSIGNAL SIGTERM
 
 USER knot
 
+# Liveness: confirm knotd is still running.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD ["/bin/sh", "-c", "grep -l knotd /proc/[0-9]*/comm >/dev/null 2>&1"]
+
 # Define entrypoint
 ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/sbin/entrypoint.sh"]
 

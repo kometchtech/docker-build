@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.8.0
 
 # Common build stage with shared dependencies
-FROM rust:latest AS common_build
+FROM rust:1.100 AS common_build
 
 # Common build dependencies including base tools
 ARG COMMON_BUILD="clang lld cmake ninja-build python3-yaml python3-pip python3-venv jq patchelf"

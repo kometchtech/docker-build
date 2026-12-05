@@ -198,6 +198,10 @@ WORKDIR /etc/kea
 
 USER kea
 
+# Liveness: at least one Kea DHCP daemon must be running.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD ["/bin/sh", "-c", "grep -l kea-dhcp /proc/[0-9]*/comm >/dev/null 2>&1"]
+
 ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/entrypoint.sh"]
 
 # Metadata labels (placed at the end to minimize layer cache impact)

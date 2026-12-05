@@ -2,7 +2,7 @@
 # Multi-architecture and multi-stage build for CoreDNS
 
 # Build stage with common dependencies
-FROM golang:latest AS builder
+FROM golang:1.27 AS builder
 
 # Build arguments
 ARG VERSION
@@ -51,8 +51,9 @@ EXPOSE 53/TCP 53/UDP 443/TCP 443/UDP
 # Copy the CoreDNS binary (with its file capability from the build stage)
 COPY --from=builder /go/src/github.com/coredns/coredns/coredns /coredns
 
-# No HEALTHCHECK: distroless images have no shell (and no curl/wget) to run a
-# probe, and the coredns binary has no health-check subcommand.
+# Distroless images have no shell (and no curl/wget) to run a probe, and the
+# coredns binary has no health-check subcommand. Declare that explicitly.
+HEALTHCHECK NONE
 USER nonroot:nonroot
 
 # Set entrypoint

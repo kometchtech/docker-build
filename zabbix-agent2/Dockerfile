@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.8.0
-ARG ALPINE_VERSION=latest
-# TODO: pin ALPINE_VERSION to a supported Alpine release (3.22+) once CI has
-# verified the build for that tag. "latest" is mutable and breaks reproducibility.
+# Pin the base image instead of using the mutable "latest" tag so builds are
+# reproducible and Trivy's DS-0001 check is satisfied.
+ARG ALPINE_VERSION=3.24
 
 # Build stage
 FROM alpine:${ALPINE_VERSION} AS builder

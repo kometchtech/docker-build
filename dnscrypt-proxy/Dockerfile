@@ -51,6 +51,9 @@ COPY --from=builder --chown=65532:65532 /src/dnscrypt-proxy/example-* /etc/dnscr
 # Set working directory
 WORKDIR /etc/dnscrypt-proxy/
 
+# Distroless image: no shell or probe binary is available, so declare the
+# absence of a health check explicitly.
+HEALTHCHECK NONE
 USER nonroot:nonroot
 
 # Define default command

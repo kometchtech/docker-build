@@ -6,7 +6,7 @@ ARG SOURCE_FILE="https://github.com/hickory-dns/hickory-dns/archive/refs/tags/v$
 # `wget "${SOURCE_FILE}" -O - | sha256sum`. Update whenever VERSION changes.
 ARG SOURCE_SHA256="deb0bb4ef15a373b517a235170796e1c876a9d1f4b12a122588b1baf02c00ba5"
 
-FROM --platform=$TARGETPLATFORM rust:latest AS build-env
+FROM --platform=$TARGETPLATFORM rust:1.100 AS build-env
 
 ARG VERSION
 ARG SOURCE_FILE
@@ -89,5 +89,9 @@ COPY --from=build-env \
 
 # Quickly test the binary is "working" and has no linked libs errors
 RUN hickory-dns --version
+
+# Liveness: hickory-dns is the only long-running process in the image.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD ["/bin/sh", "-c", "grep -l hickory-dns /proc/[0-9]*/comm >/dev/null 2>&1"]
 
 ENTRYPOINT [ "hickory-dns" ]

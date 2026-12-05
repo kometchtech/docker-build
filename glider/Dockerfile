@@ -23,7 +23,7 @@ RUN git init \
     && setcap cap_net_bind_service=+ep /go/src/github.com/nadoo/glider/glider
 
 # 2nd build
-FROM alpine:latest AS runtime
+FROM alpine:3.24 AS runtime
 
 # Install runtime dependencies
 RUN apk --no-cache add tzdata zip ca-certificates
@@ -49,6 +49,10 @@ WORKDIR /etc/glider/
 COPY --from=runtime /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=build /go/src/github.com/nadoo/glider/config/glider.conf.example /etc/glider/glider.conf
 COPY --from=build /go/src/github.com/nadoo/glider/glider /glider
+
+# Scratch image: no shell or probe binary is available, so declare the absence
+# of a health check explicitly.
+HEALTHCHECK NONE
 
 # The binary carries cap_net_bind_service from the builder so the numeric UID
 # below can bind privileged ports; the config is mode 0644 (world-readable).
