@@ -55,21 +55,31 @@ setup_remote_control() {
         fi
     fi
 
-    if grep -qE '^[[:space:]]*server-key-file:' "${cfg}"; then
-        sed -i -E 's|^([[:space:]]*)server-key-file:.*|\1server-key-file: "/var/cache/nsd/nsd_server.key"|' "${cfg}"
-        sed -i -E 's|^([[:space:]]*)server-cert-file:.*|\1server-cert-file: "/var/cache/nsd/nsd_server.pem"|' "${cfg}"
-        sed -i -E 's|^([[:space:]]*)control-key-file:.*|\1control-key-file: "/var/cache/nsd/nsd_control.key"|' "${cfg}"
-        sed -i -E 's|^([[:space:]]*)control-cert-file:.*|\1control-cert-file: "/var/cache/nsd/nsd_control.pem"|' "${cfg}"
-    else
-        awk '/^remote-control:/ && !done {
-                print
-                print "    server-key-file: \"/var/cache/nsd/nsd_server.key\""
-                print "    server-cert-file: \"/var/cache/nsd/nsd_server.pem\""
-                print "    control-key-file: \"/var/cache/nsd/nsd_control.key\""
-                print "    control-cert-file: \"/var/cache/nsd/nsd_control.pem\""
-                done=1; next
-             }
-             { print }' "${cfg}" > "${cfg}.tmp" && mv "${cfg}.tmp" "${cfg}"
+    # Replace directives that exist and collect the ones that are missing.
+    missing=""
+    for pair in \
+        "server-key-file:/var/cache/nsd/nsd_server.key" \
+        "server-cert-file:/var/cache/nsd/nsd_server.pem" \
+        "control-key-file:/var/cache/nsd/nsd_control.key" \
+        "control-cert-file:/var/cache/nsd/nsd_control.pem"; do
+        key="${pair%%:*}"
+        value="${pair#*:}"
+        if grep -qE "^[[:space:]]*${key}:" "${cfg}"; then
+            sed -i -E "s|^([[:space:]]*)${key}:.*|\1${key}: \"${value}\"|" "${cfg}"
+        else
+            missing="${missing}    ${key}: \"${value}\"\n"
+        fi
+    done
+
+    if [ -n "${missing}" ]; then
+        printf '%b' "${missing}" > "${cfg}.add"
+        if grep -q '^remote-control:' "${cfg}"; then
+            sed -i '0,/^remote-control:/r '"${cfg}.add" "${cfg}"
+        else
+            printf '\nremote-control:\n' >> "${cfg}"
+            cat "${cfg}.add" >> "${cfg}"
+        fi
+        rm -f "${cfg}.add"
     fi
 }
 
