@@ -29,10 +29,18 @@ if [ "${1#-}" != "$1" ]; then
     done
     [ -n "${SRC_CFG}" ] || SRC_CFG="/etc/knot-resolver/config.yaml"
     cp "${SRC_CFG}" "${RUNTIME_CFG}"
+    mkdir -p "/run/knot-resolver/cache"
     if grep -q "^[[:space:]]*rundir:" "${RUNTIME_CFG}"; then
         sed -i 's|^[[:space:]]*rundir:.*|rundir: "/run/knot-resolver"|' "${RUNTIME_CFG}"
     else
         printf 'rundir: "/run/knot-resolver"\n' >> "${RUNTIME_CFG}"
+    fi
+    if grep -q "^[[:space:]]*storage:" "${RUNTIME_CFG}"; then
+        sed -i 's|^[[:space:]]*storage:.*|  storage: "/run/knot-resolver/cache"|' "${RUNTIME_CFG}"
+    elif grep -q "^cache:" "${RUNTIME_CFG}"; then
+        sed -i '/^cache:/a\  storage: "/run/knot-resolver/cache"' "${RUNTIME_CFG}"
+    else
+        printf 'cache:\n  storage: "/run/knot-resolver/cache"\n' >> "${RUNTIME_CFG}"
     fi
     args=()
     prev=""
