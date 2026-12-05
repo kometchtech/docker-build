@@ -25,6 +25,29 @@ if [ "$(id -u)" = '0' ]; then
     chmod 0755 /var/cache/nsd/nsd-xfr
 fi
 
+# Generate remote-control credentials in the writable cache directory and
+# build a wrapper config that redirects the compiled-in /etc/nsd paths. This
+# lets a read-only or root-owned /etc/nsd config mount work without changes.
+setup_remote_control() {
+    local cfg="/var/cache/nsd/nsd.conf.runtime"
+
+    if [ ! -f /var/cache/nsd/nsd_server.key ]; then
+        nsd-control-setup -d /var/cache/nsd >/dev/null 2>&1 \
+            || echo "Warning: could not create NSD control credentials in /var/cache/nsd" >&2
+    fi
+
+    cat > "${cfg}" <<'EOF'
+include: "/etc/nsd/nsd.conf"
+remote-control:
+    server-key-file: "/var/cache/nsd/nsd_server.key"
+    server-cert-file: "/var/cache/nsd/nsd_server.pem"
+    control-key-file: "/var/cache/nsd/nsd_control.key"
+    control-cert-file: "/var/cache/nsd/nsd_control.pem"
+EOF
+}
+
+setup_remote_control
+
 # If command starts with an option, prepend nsd with full path
 if [ "${1#-}" != "$1" ]; then
     set -- /usr/local/sbin/nsd "$@"
@@ -35,6 +58,16 @@ if [ "$1" = 'nsd' ]; then
     shift
     set -- /usr/local/sbin/nsd "$@"
 fi
+
+# Use the wrapper config when the default config path is requested.
+args=()
+for arg in "$@"; do
+    if [ "${arg}" = "/etc/nsd/nsd.conf" ]; then
+        arg="/var/cache/nsd/nsd.conf.runtime"
+    fi
+    args+=("${arg}")
+done
+set -- "${args[@]}"
 
 # Run command with exec to replace shell with the command
 exec "$@"
