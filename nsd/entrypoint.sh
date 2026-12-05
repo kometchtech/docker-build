@@ -36,6 +36,11 @@ setup_remote_control() {
             || echo "Warning: could not create NSD control credentials in /var/cache/nsd" >&2
     fi
 
+    mkdir -p /var/cache/nsd/zones
+    if [ "$(id -u)" = "0" ]; then
+        chown nsd:nsd /var/cache/nsd/zones
+    fi
+
     # Work on a copy so we can merge values into existing clauses instead of
     # emitting duplicate server:/remote-control: blocks.
     cp /etc/nsd/nsd.conf "${cfg}"
