@@ -64,6 +64,8 @@ ARG VERSION=7.0.11
 
 ENV TERM=xterm
 
+# ZBX_ALLOW_READONLY_CONFIG=1 is required when /etc/zabbix/zabbix_agent2.conf
+# is read-only so that skipped security-default overrides are explicit.
 # Create Zabbix user and directories
 RUN set -eux && \
     addgroup -S -g 1000 zabbix && \
