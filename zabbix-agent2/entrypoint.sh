@@ -58,19 +58,23 @@ update_config_var() {
         echo "**** Configuration file '$config_path' does not exist"
         return
     fi
+    if [ ! -w "$config_path" ]; then
+        echo "**** Configuration file '$config_path' is read-only; skipping update of '$var_name'"
+        return 0
+    fi
 
     echo -n "** Updating '$config_path' parameter \"$var_name\": '$var_value'... "
 
     # Remove configuration parameter definition in case of unset parameter value
     if [ -z "$var_value" ]; then
-        sed -i -e "/^$var_name=/d" "$config_path"
+        sed -i -e "/^$var_name=/d" "$config_path" || { echo "**** Warning: could not update '$config_path'" >&2; return 0; }
         echo "removed"
         return
     fi
 
     # Remove value from configuration parameter in case of double quoted parameter value
     if [ "$var_value" == '""' ]; then
-        sed -i -e "/^$var_name=/s/=.*/=/" "$config_path"
+        sed -i -e "/^$var_name=/s/=.*/=/" "$config_path" || { echo "**** Warning: could not update '$config_path'" >&2; return 0; }
         echo "undefined"
         return
     fi
@@ -84,13 +88,13 @@ update_config_var() {
     var_value=$(escape_spec_char "$var_value")
 
     if [ "$(grep -E "^$var_name=" $config_path)" ] && [ "$is_multiple" != "true" ]; then
-        sed -i -e "/^$var_name=/s/=.*/=$var_value/" "$config_path"
+        sed -i -e "/^$var_name=/s/=.*/=$var_value/" "$config_path" || { echo "**** Warning: could not update '$config_path'" >&2; return 0; }
         echo "updated"
     elif [ "$(grep -Ec "^# $var_name=" $config_path)" -gt 1 ]; then
-        sed -i -e  "/^[#;] $var_name=$/i\\$var_name=$var_value" "$config_path"
+        sed -i -e  "/^[#;] $var_name=$/i\\$var_name=$var_value" "$config_path" || { echo "**** Warning: could not update '$config_path'" >&2; return 0; }
         echo "added first occurrence"
     else
-        sed -i -e "/^[#;] $var_name=/s/.*/&\n$var_name=$var_value/" "$config_path"
+        sed -i -e "/^[#;] $var_name=/s/.*/&\n$var_name=$var_value/" "$config_path" || { echo "**** Warning: could not update '$config_path'" >&2; return 0; }
         echo "added"
     fi
 
