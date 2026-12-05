@@ -78,13 +78,13 @@ RUN ldconfig
 # image runs as unbound, so disable chroot in the shipped default config and
 # point the pidfile at a directory owned by unbound. Mounted configs must do
 # the same (chroot: ""; pidfile under /var/run/unbound/).
-RUN printf '\nserver:\n    chroot: ""\n    pidfile: "/var/run/unbound/unbound.pid"\n\nremote-control:\n    control-enable: yes\n    control-interface: 127.0.0.1\n    control-port: 8953\n' >> /etc/unbound/unbound.conf
+RUN printf '\nserver:\n    chroot: ""\n    pidfile: "/var/run/unbound/unbound.pid"\n\nremote-control:\n    control-enable: yes\n    control-interface: 127.0.0.1\n    control-port: 8953\n    server-key-file: "/var/lib/unbound/unbound_server.key"\n    server-cert-file: "/var/lib/unbound/unbound_server.pem"\n    control-key-file: "/var/lib/unbound/unbound_control.key"\n    control-cert-file: "/var/lib/unbound/unbound_control.pem"\n' >> /etc/unbound/unbound.conf
 
 # Pre-bake bootstrap material at build time. The container never downloads
 # root hints or the trust anchor at runtime; entrypoint.sh only copies these
 # files into a mounted /etc/unbound when they are missing.
 RUN set -eu; \
-    install -d -o unbound -g unbound -m 0755 /usr/share/unbound/bootstrap /usr/share/unbound/control; \
+    install -d -o unbound -g unbound -m 0755 /usr/share/unbound/bootstrap; \
     curl -fsSL "https://www.internic.net/domain/named.root" -o /usr/share/unbound/bootstrap/named.root; \
     /usr/local/sbin/unbound-anchor -a /usr/share/unbound/bootstrap/root.key || :; \
     test -s /usr/share/unbound/bootstrap/root.key; \

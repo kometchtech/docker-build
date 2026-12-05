@@ -16,10 +16,11 @@ The image version is taken from [`VERSION`](VERSION) and passed explicitly as th
 
 ## Features
 
-- Runs as a dedicated, unprivileged `unbound` user/group (`USER unbound`); `cap_net_bind_service` is set on `/usr/local/sbin/unbound` so port 53/853 can be bound without root
+- Runs as a dedicated, unprivileged `unbound` user/group (`USER unbound`, UID:GID `999:999`); `cap_net_bind_service` is set on `/usr/local/sbin/unbound` so port 53/853 can be bound without root
 - Build stage verifies the source tarball against the `.sha256` file published by NLnet Labs
-- Root hints (`named.root`), the trust anchor (`root.key`) and `unbound-control` keys are generated at build time under `/usr/share/unbound`; no root-only setup or downloads happen at runtime
-- Entrypoint `/usr/local/sbin/entrypoint.sh` only copies the pre-baked files into a mounted `/etc/unbound` when they are missing
+- Root hints (`named.root`) and the trust anchor (`root.key`) are pre-baked at build time under `/usr/share/unbound/bootstrap`; no root-only setup or downloads happen at runtime
+- `unbound-control` credentials are generated on first start in `/var/lib/unbound` (pre-created and owned by `unbound` at build time), never baked into the image. The shipped config points `server-key-file`, `server-cert-file`, `control-key-file` and `control-cert-file` there, so `/etc/unbound` can be read-only or root-owned
+- Entrypoint `/usr/local/sbin/entrypoint.sh` only copies the pre-baked root hints/trust anchor into a mounted `/etc/unbound` when they are missing; it never writes control credentials there
 - Default command: `unbound -d -c /etc/unbound/unbound.conf`
 - Healthcheck: `unbound-control status` every 30s (5s timeout, 30s start period, 3 retries)
 - Timezone (`TZ`) defaults to `Asia/Tokyo`
@@ -52,9 +53,9 @@ docker run -d --name unbound \
 
 ## Configuration
 
-Mount your configuration at `/etc/unbound/unbound.conf`; the entrypoint copies the pre-baked control certificates, root trust anchor and root hints into `/etc/unbound` on first start (it performs no network access). The runtime directories `/etc/unbound`, `/var/run/unbound` and `/var/lib/unbound` are owned by `unbound:unbound`. If you mount `/etc/unbound` from the host, make it writable by `unbound` (or provide those files yourself).
+Mount your configuration at `/etc/unbound/unbound.conf`. The entrypoint copies the pre-baked root trust anchor (`root.key`) and root hints (`named.root`) into `/etc/unbound` on first start when they are missing (no network access); if the mount is read-only it logs a warning and unbound falls back to its built-in hints and trust anchor. Control keys and certificates live in `/var/lib/unbound` and are generated there on first start, so **`/etc/unbound` may be a read-only, root-owned bind mount**. `/var/lib/unbound` and `/var/run/unbound` must remain writable by the runtime user `unbound:unbound` (UID:GID `999:999`).
 
-Because the container runs as `unbound`, a custom config must set `chroot: ""` (chroot requires root), place its pidfile under `/var/run/unbound/`, and enable `remote-control` for the healthcheck. The shipped default config already does this.
+Because the container runs as `unbound` (UID:GID `999:999`), a custom config must set `chroot: ""` (chroot requires root), place its pidfile under `/var/run/unbound/`, and enable `remote-control` for the healthcheck. If you override `remote-control`, keep the four `*-key-file`/`*-cert-file` options pointing under `/var/lib/unbound` (or provide those files yourself). The shipped default config already does this.
 
 ## Environment variables
 
