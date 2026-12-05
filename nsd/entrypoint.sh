@@ -36,8 +36,11 @@ setup_remote_control() {
             || echo "Warning: could not create NSD control credentials in /var/cache/nsd" >&2
     fi
 
+    mkdir -p /var/cache/nsd/zones
     cat > "${cfg}" <<'EOF'
 include: "/etc/nsd/nsd.conf"
+server:
+    zonesdir: "/var/cache/nsd/zones"
 remote-control:
     server-key-file: "/var/cache/nsd/nsd_server.key"
     server-cert-file: "/var/cache/nsd/nsd_server.pem"
