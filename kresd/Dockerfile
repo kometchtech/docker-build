@@ -52,6 +52,9 @@ RUN set -eu; \
 # Runtime environment
 FROM debian:stable-slim AS runtime
 
+# Tini may not be PID 1 when an outer init is used; enable subreaping.
+ENV TINI_SUBREAPER=1
+
 # Define VERSION again as ARGs don't persist across build stages
 ARG VERSION=6.0.11
 
@@ -89,8 +92,9 @@ RUN set -eu; \
     getent group knot-resolver >/dev/null && groupmod -g 997 knot-resolver || groupadd -r -g 997 knot-resolver; \
     getent passwd knot-resolver >/dev/null && usermod -u 997 -g 997 knot-resolver \
         || useradd -r -u 997 -g 997 -d /var/cache/knot-resolver -s /sbin/nologin knot-resolver; \
-    mkdir -p /etc/knot-resolver /var/cache/knot-resolver /run/knot-resolver; \
-    chown -R knot-resolver:knot-resolver /etc/knot-resolver /var/cache/knot-resolver /run/knot-resolver; \
+    mkdir -p /etc/knot-resolver /var/cache/knot-resolver /run/knot-resolver /var/lib/knot-resolver; \
+    chown -R knot-resolver:knot-resolver \
+        /etc/knot-resolver /var/cache/knot-resolver /run/knot-resolver /var/lib/knot-resolver; \
     setcap 'cap_net_bind_service=+ep' /usr/sbin/kresd
 
 # Copy configuration (owned by the runtime user so it stays writable)
