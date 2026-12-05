@@ -50,8 +50,10 @@ RUN set -eu; \
     /root/.local/bin/apkg build
 
 # Runtime environment
-ENV TINI_SUBREAPER=1
 FROM debian:stable-slim AS runtime
+
+# Tini may not be PID 1 when an outer init is used; enable subreaping.
+ENV TINI_SUBREAPER=1
 
 # Define VERSION again as ARGs don't persist across build stages
 ARG VERSION=6.0.11

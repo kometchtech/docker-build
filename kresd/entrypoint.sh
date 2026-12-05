@@ -18,14 +18,24 @@ mkdir -p "$CACHE"
 
 # Handle different command formats
 if [ "${1#-}" != "$1" ]; then
-    # Override rundir to a directory we own at build time. This also
-    # handles mounted configs that point at a root-owned tmpfs directory.
-    OVERRIDE="/run/knot-resolver/rundir-override.yaml"
-    printf 'rundir: "/run/knot-resolver"\n' > "${OVERRIDE}"
-    case " $* " in
-        *" -c "*) set -- "$@" "${OVERRIDE}" ;;
-        *) set -- -c "${OVERRIDE}" "$@" ;;
-    esac
+    # Copy the mounted config into a writable run dir and replace only the
+    # rundir value, avoiding a duplicate scalar key from a second -c file.
+    RUNTIME_CFG="/run/knot-resolver/config.yaml"
+    SRC_CFG=""
+    prev=""
+    for arg in "$@"; do
+        if [ "${prev}" = "-c" ]; then SRC_CFG="${arg}"; break; fi
+        prev="${arg}"
+    done
+    [ -n "${SRC_CFG}" ] || SRC_CFG="/etc/knot-resolver/config.yaml"
+    cp "${SRC_CFG}" "${RUNTIME_CFG}"
+    if grep -q "^[[:space:]]*rundir:" "${RUNTIME_CFG}"; then
+        sed -i 's|^[[:space:]]*rundir:.*|rundir: "/run/knot-resolver"|' "${RUNTIME_CFG}"
+    else
+        printf 'rundir: "/run/knot-resolver"\n' >> "${RUNTIME_CFG}"
+    fi
+    set --
+    set -- -c "${RUNTIME_CFG}"
     exec /usr/bin/knot-resolver "$@"
 else
     # Otherwise, execute the command directly
