@@ -38,11 +38,16 @@ docker run -d --name kresd \
   kometchtech/kresd:latest
 ```
 
-The container runs as non-root `knot-resolver`:
+The container runs as non-root `knot-resolver` (UID:GID `997:997`):
 
 ```bash
 /usr/bin/tini -- /usr/local/bin/entrypoint.sh -c /etc/knot-resolver/config.yaml
 ```
+
+Since a non-root process cannot create directories under root-owned `/run`,
+`/run/knot-resolver` is created and chowned to `997:997` at build time. If you
+bind-mount `/run/knot-resolver`, the directory must already exist on the host
+and be owned by `997:997`.
 
 `ENTRYPOINT` is `["/usr/bin/tini", "--", "/usr/local/bin/entrypoint.sh"]` and
 `CMD` is `["-c", "/etc/knot-resolver/config.yaml"]`. The entrypoint passes flag
@@ -85,6 +90,7 @@ volumes:
 |---|---|
 | Configuration | `/etc/knot-resolver` (volume), default file `config.yaml` |
 | Cache / trust anchors | `/var/cache/knot-resolver` (volume) |
+| Runtime directory | `/run/knot-resolver` (owned by `997:997`) |
 | Exposed ports | `53/udp`, `53/tcp`, `443/tcp`, `853/tcp`, `5000/tcp` |
 
 The image does not preset `TZ`; pass `-e TZ=Asia/Tokyo` (or another timezone) at
@@ -101,6 +107,5 @@ kept only for background: [issue #2](https://github.com/kometchtech/docker-build
 
 <https://knot-resolver.readthedocs.io/en/stable/>
 
-> Upgrading from the previous root-running image with an existing
-> `/var/cache/knot-resolver` volume requires a one-time ownership migration
-> (`chown -R knot-resolver:knot-resolver <volume>`) before starting this image.
+> Upgrading from a root-running image with an existing `/var/cache/knot-resolver`
+> volume: run `chown -R 997:997 <volume>` once before starting this image.

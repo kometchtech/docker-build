@@ -89,12 +89,13 @@ RUN set -eu; \
     getent group knot-resolver >/dev/null || groupadd -r knot-resolver; \
     getent passwd knot-resolver >/dev/null || useradd -r -g knot-resolver \
         -d /var/cache/knot-resolver -s /sbin/nologin knot-resolver; \
-    mkdir -p /etc/knot-resolver /var/cache/knot-resolver; \
-    chown -R knot-resolver:knot-resolver /etc/knot-resolver /var/cache/knot-resolver; \
+    mkdir -p /etc/knot-resolver /var/cache/knot-resolver /run/knot-resolver; \
+    chown -R knot-resolver:knot-resolver /etc/knot-resolver /var/cache/knot-resolver /run/knot-resolver; \
     setcap 'cap_net_bind_service=+ep' /usr/sbin/kresd
 
-# Copy configuration
-COPY --from=build /source/etc/config/config.example.docker.yaml /etc/knot-resolver/config.yaml
+# Copy configuration (owned by the runtime user so it stays writable)
+COPY --from=build --chown=knot-resolver:knot-resolver \
+    /source/etc/config/config.example.docker.yaml /etc/knot-resolver/config.yaml
 
 # Copy entrypoint script
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
