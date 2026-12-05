@@ -29,18 +29,23 @@ if [ "${1#-}" != "$1" ]; then
     done
     [ -n "${SRC_CFG}" ] || SRC_CFG="/etc/knot-resolver/config.yaml"
     cp "${SRC_CFG}" "${RUNTIME_CFG}"
-    mkdir -p "/run/knot-resolver/cache"
-    if grep -q "^[[:space:]]*rundir:" "${RUNTIME_CFG}"; then
-        sed -i 's|^[[:space:]]*rundir:.*|rundir: "/run/knot-resolver"|' "${RUNTIME_CFG}"
-    else
-        printf 'rundir: "/run/knot-resolver"\n' >> "${RUNTIME_CFG}"
-    fi
-    if grep -q "^[[:space:]]*storage:" "${RUNTIME_CFG}"; then
-        sed -i 's|^[[:space:]]*storage:.*|  storage: "/run/knot-resolver/cache"|' "${RUNTIME_CFG}"
-    elif grep -q "^cache:" "${RUNTIME_CFG}"; then
-        sed -i '/^cache:/a\  storage: "/run/knot-resolver/cache"' "${RUNTIME_CFG}"
-    else
-        printf 'cache:\n  storage: "/run/knot-resolver/cache"\n' >> "${RUNTIME_CFG}"
+    # Only redirect the cache when the configured default directory is not
+    # writable (e.g. a root-owned tmpfs). Otherwise keep the persistent volume.
+    if [ ! -w "/var/cache/knot-resolver" ]; then
+        mkdir -p "/run/knot-resolver/cache"
+        if grep -q "^[[:space:]]*storage:" "${RUNTIME_CFG}"; then
+            sed -i 's|^\([[:space:]]*\)storage:.*|\1storage: "/run/knot-resolver/cache"|' "${RUNTIME_CFG}"
+        elif grep -q "^cache:" "${RUNTIME_CFG}"; then
+            awk '/^cache:/ { in_cache=1; print; next }
+                 in_cache && /^[[:space:]]+[^[:space:]#]/ && !done {
+                     match($0, /^[[:space:]]*/); indent=substr($0, 1, RLENGTH)
+                     print indent "storage: \"/run/knot-resolver/cache\""; done=1
+                 }
+                 { print }' "${RUNTIME_CFG}" > "${RUNTIME_CFG}.tmp" \
+                && mv "${RUNTIME_CFG}.tmp" "${RUNTIME_CFG}"
+        else
+            printf 'cache:\n  storage: "/run/knot-resolver/cache"\n' >> "${RUNTIME_CFG}"
+        fi
     fi
     args=()
     prev=""
