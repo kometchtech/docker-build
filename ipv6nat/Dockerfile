@@ -33,6 +33,10 @@ RUN apk add --no-cache --update ip6tables curl libcap \
 # running with full --privileged, unless the host setup truly requires it.
 USER ipv6nat
 
+# Liveness: confirm the NAT daemon is still running.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD ["/bin/sh", "-c", "grep -l docker-ipv6nat /proc/[0-9]*/comm >/dev/null 2>&1"]
+
 ENTRYPOINT ["/docker-ipv6nat"]
 CMD ["--retry"]
 

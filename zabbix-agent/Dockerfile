@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.8.0
-FROM alpine:latest AS build
+FROM alpine:3.24 AS build
 
 # source build
 ARG MAJOR_VERSION=5.4
@@ -54,7 +54,7 @@ RUN rm -rf /tmp/root/usr/share/man /tmp/root/usr/local/share/man \
 
 
 # Environment
-FROM alpine:latest AS runtime
+FROM alpine:3.24 AS runtime
 
 ARG RUN_PKGS="bash iputils libevent pcre openssl tzdata"
 

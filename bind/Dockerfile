@@ -137,6 +137,10 @@ USER _named
 # is intentionally not exposed.
 EXPOSE 53/tcp 53/udp
 
+# Liveness: the runtime stage is Debian based, so /bin/sh and grep are available.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD ["/bin/sh", "-c", "grep -l named /proc/[0-9]*/comm >/dev/null 2>&1"]
+
 # Service management
 STOPSIGNAL SIGTERM
 
