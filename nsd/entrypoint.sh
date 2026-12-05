@@ -41,21 +41,30 @@ setup_remote_control() {
     cp /etc/nsd/nsd.conf "${cfg}"
 
     if [ ! -d /etc/nsd/zones ]; then
-        if grep -q '^server:' "${cfg}"; then
+        if grep -qE '^[[:space:]]*zonesdir:' "${cfg}"; then
+            sed -i -E 's|^([[:space:]]*)zonesdir:.*|\1zonesdir: "/var/cache/nsd/zones"|' "${cfg}"
+        elif grep -q '^server:' "${cfg}"; then
             sed -i '/^server:/a\    zonesdir: "/var/cache/nsd/zones"' "${cfg}"
         else
             printf '\nserver:\n    zonesdir: "/var/cache/nsd/zones"\n' >> "${cfg}"
         fi
     fi
 
-    if grep -q '^remote-control:' "${cfg}"; then
-        sed -i '/^remote-control:/a\
-    server-key-file: "/var/cache/nsd/nsd_server.key"\
-    server-cert-file: "/var/cache/nsd/nsd_server.pem"\
-    control-key-file: "/var/cache/nsd/nsd_control.key"\
-    control-cert-file: "/var/cache/nsd/nsd_control.pem"' "${cfg}"
+    if grep -qE '^[[:space:]]*server-key-file:' "${cfg}"; then
+        sed -i -E 's|^([[:space:]]*)server-key-file:.*|\1server-key-file: "/var/cache/nsd/nsd_server.key"|' "${cfg}"
+        sed -i -E 's|^([[:space:]]*)server-cert-file:.*|\1server-cert-file: "/var/cache/nsd/nsd_server.pem"|' "${cfg}"
+        sed -i -E 's|^([[:space:]]*)control-key-file:.*|\1control-key-file: "/var/cache/nsd/nsd_control.key"|' "${cfg}"
+        sed -i -E 's|^([[:space:]]*)control-cert-file:.*|\1control-cert-file: "/var/cache/nsd/nsd_control.pem"|' "${cfg}"
     else
-        printf '\nremote-control:\n    server-key-file: "/var/cache/nsd/nsd_server.key"\n    server-cert-file: "/var/cache/nsd/nsd_server.pem"\n    control-key-file: "/var/cache/nsd/nsd_control.key"\n    control-cert-file: "/var/cache/nsd/nsd_control.pem"\n' >> "${cfg}"
+        awk '/^remote-control:/ && !done {
+                print
+                print "    server-key-file: \"/var/cache/nsd/nsd_server.key\""
+                print "    server-cert-file: \"/var/cache/nsd/nsd_server.pem\""
+                print "    control-key-file: \"/var/cache/nsd/nsd_control.key\""
+                print "    control-cert-file: \"/var/cache/nsd/nsd_control.pem\""
+                done=1; next
+             }
+             { print }' "${cfg}" > "${cfg}.tmp" && mv "${cfg}.tmp" "${cfg}"
     fi
 }
 
