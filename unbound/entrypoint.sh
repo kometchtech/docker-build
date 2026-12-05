@@ -41,9 +41,38 @@ install_bootstrap() {
     fi
 }
 
+write_runtime_config() {
+    local cfg="/var/lib/unbound/unbound.conf.runtime"
+    cat > "${cfg}" <<'EOF'
+include: "/etc/unbound/unbound.conf"
+server:
+    chroot: ""
+    pidfile: "/var/run/unbound/unbound.pid"
+remote-control:
+    control-enable: yes
+    control-interface: 127.0.0.1
+    control-port: 8953
+    server-key-file: "/var/lib/unbound/unbound_server.key"
+    server-cert-file: "/var/lib/unbound/unbound_server.pem"
+    control-key-file: "/var/lib/unbound/unbound_control.key"
+    control-cert-file: "/var/lib/unbound/unbound_control.pem"
+EOF
+}
+
 # Main function
 main() {
     install_bootstrap
+    write_runtime_config
+
+    # Use the generated wrapper so a mounted /etc/unbound/unbound.conf using
+    # legacy control paths still resolves to the writable /var/lib location.
+    local -a args=("$@")
+    for i in "${!args[@]}"; do
+        if [ "${args[$i]}" = "/etc/unbound/unbound.conf" ]; then
+            args[$i]="/var/lib/unbound/unbound.conf.runtime"
+        fi
+    done
+    set -- "${args[@]}"
 
     # Check if the first argument is a flag
     if [ "${1#-}" != "$1" ]; then
