@@ -131,7 +131,7 @@ prepare_zbx_agent_config() {
         awk -v p="$1" '
             {
                 m = $2
-                if (p == m || index(p, m "/") == 1) {
+                if (p == m || (m == "/" && p ~ /^\//) || index(p, m "/") == 1) {
                     len = length(m)
                     if (len > best) { best = len; ro = ($4 ~ /(^|,)ro(,|$)/) }
                 }
