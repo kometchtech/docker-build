@@ -110,7 +110,7 @@ STOPSIGNAL SIGTERM
 
 # A DNS response from the local server means NSD is serving
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
-    CMD nsd-control status >/dev/null 2>&1 || exit 1
+    CMD nsd-control -c /var/cache/nsd/nsd.conf.runtime status >/dev/null 2>&1 || exit 1
 
 # Set entrypoint and default command
 ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/sbin/entrypoint.sh"]
