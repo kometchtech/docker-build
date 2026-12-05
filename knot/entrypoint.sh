@@ -22,7 +22,7 @@ fi
 # Initialize configuration database if it doesn't exist
 if [ ! -d /var/lib/knot/confdb ]; then
   echo "Initializing configuration database..."
-  /usr/local/sbin/knotc conf-init
+  /usr/local/sbin/knotc -C /var/lib/knot/confdb conf-init
 fi
 
 # Ensure we have a proper configuration

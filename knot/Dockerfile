@@ -92,17 +92,22 @@ COPY --from=build /tmp/root/ /
 ENV TZ=Asia/Tokyo \
     PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
-# Create the unprivileged user and all writable directories at build time,
-# then grant only the capability needed to bind DNS ports (<1024).
-RUN groupadd -r knot \
-    && useradd -r -g knot -d /var/lib/knot -s /sbin/nologin knot \
-    && mkdir -p /etc/knot /run/knot /var/lib/knot \
-    && chown -R knot:knot /etc/knot /run/knot /var/lib/knot \
-    && setcap 'cap_net_bind_service=+ep' "$(command -v knotd)"
-
 # Configure entrypoint
 COPY entrypoint.sh /usr/local/sbin/
 RUN chmod +x /usr/local/sbin/entrypoint.sh
+
+# Create the unprivileged user and all writable directories at build time,
+# then grant only the capability needed to bind DNS ports (<1024). This runs
+# after every COPY so the ownership fixes, the confdb symlink and the linker
+# cache rebuilt for the copied libraries are final in the published image.
+RUN groupadd -r knot \
+    && useradd -r -g knot -d /var/lib/knot -s /sbin/nologin knot \
+    && mkdir -p /etc/knot /run/knot /var/lib/knot /usr/local/var/lib \
+    && rm -rf /usr/local/var/lib/knot \
+    && ln -s /var/lib/knot /usr/local/var/lib/knot \
+    && chown -R knot:knot /etc/knot /run/knot /var/lib/knot \
+    && setcap 'cap_net_bind_service=+ep' "$(command -v knotd)" \
+    && ldconfig
 
 # Expose ports: DNS over UDP & TCP, DNS-over-TLS
 EXPOSE 53/UDP 53/TCP 853/TCP
