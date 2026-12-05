@@ -48,17 +48,19 @@ docker run -d --name knot \
 | Sample config | `/etc/knot-dns/knot.sample.conf` |
 | Working directory | `/etc/knot-dns` |
 | Data / run directories | `/var/lib/knot`, `/run/knot` |
-| Runtime user | `knot` (non-root, `CAP_NET_BIND_SERVICE` on `knotd`) |
+| Runtime user | `knot` (non-root, UID:GID `999:999`, `CAP_NET_BIND_SERVICE` on `knotd`) |
+| Config database | `/var/lib/knot/confdb` (`/usr/local/var/lib/knot` is a symlink to `/var/lib/knot`) |
 | `TZ` | `Asia/Tokyo` |
 
 On startup, `/usr/local/sbin/entrypoint.sh` (launched via `tini`) creates the
 necessary directories, removes stale pid/socket files and initializes the
-configuration database if needed. When no `/etc/knot/knot.conf` exists, it copies
-the sample config there and sends logs to stdout. The sample keeps `user: knot:knot`
-and the upstream loopback-only `listen` default; the entrypoint no longer rewrites
-either. To listen on other interfaces, mount your own `/etc/knot/knot.conf` or pass
-explicit `knotd` arguments. It then checks the configuration with
-`knotc -c /etc/knot/knot.conf conf-check` and `exec`s
+configuration database in `/var/lib/knot/confdb` via
+`knotc -C /var/lib/knot/confdb conf-init` if needed. When no `/etc/knot/knot.conf`
+exists, it copies the sample config there and sends logs to stdout. The sample
+keeps `user: knot:knot` and the upstream loopback-only `listen` default; the
+entrypoint no longer rewrites either. To listen on other interfaces, mount your
+own `/etc/knot/knot.conf` or pass explicit `knotd` arguments. It then checks the
+configuration with `knotc -c /etc/knot/knot.conf conf-check` and `exec`s
 `knotd -c /etc/knot/knot.conf -v` with any extra arguments, so signals reach the
 daemon and an exited `knotd` stops the container.
 
@@ -75,14 +77,10 @@ daemon and an exited `knotd` stops the container.
 - `ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/sbin/entrypoint.sh"]`
 - The entrypoint `exec`s `knotd`; no `tail -f /dev/null` fallback is used.
 
-> Upgrading from the previous root-running image with an existing
-> `/var/lib/knot` volume requires a one-time ownership migration
-> (`chown -R knot:knot <volume>`) before starting this image.
-
-> Upgrading from the previous root-running image with an existing
-> `/var/lib/knot` volume requires a one-time ownership migration
-> (`chown -R knot:knot <volume>`) before starting this image.
-
-> Upgrading from the previous root-running image with an existing
-> `/var/lib/knot` volume requires a one-time ownership migration
-> (`chown -R knot:knot <volume>`) before starting this image.
+> **Upgrading from the previous root-running image:** this image runs as the
+> non-root `knot` user (UID:GID `999:999`). Before starting it, run a one-time
+> `chown -R 999:999 <volume>` on any existing `/var/lib/knot` and `/run/knot`
+> volumes (or named volumes) so the daemon can write to them. The compiled
+> default confdb lives in `/var/lib/knot/confdb`; the old compiled path
+> `/usr/local/var/lib/knot` is a symlink to `/var/lib/knot`, so no separate
+> migration of that path is needed.
