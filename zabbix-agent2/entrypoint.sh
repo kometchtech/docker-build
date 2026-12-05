@@ -123,7 +123,14 @@ prepare_zbx_agent_config() {
     # A read-only config means the environment-driven security
     # overrides cannot be applied. Fail closed unless the operator
     # explicitly accepts the settings already present in the file.
-    if [ ! -w "${ZBX_AGENT_CONFIG}" ] && [ "${ZBX_ALLOW_READONLY_CONFIG:-0}" != "1" ]; then
+    # /proc/mounts also catches read-only bind mounts where -w still returns
+    # true because the file itself has owner-write permission bits.
+    config_is_readonly() {
+        awk -v p="$1" '($2 == p || $2 == "/") && $4 ~ /(^|,)ro(,|$)/ { found = 1 }
+            END { exit !found }' /proc/mounts
+    }
+    if { [ ! -w "${ZBX_AGENT_CONFIG}" ] || config_is_readonly "${ZBX_AGENT_CONFIG}"; } \
+        && [ "${ZBX_ALLOW_READONLY_CONFIG:-0}" != "1" ]; then
         echo "**** ERROR: ${ZBX_AGENT_CONFIG} is not writable; set ZBX_ALLOW_READONLY_CONFIG=1 to accept its existing security settings" >&2
         exit 1
     fi
