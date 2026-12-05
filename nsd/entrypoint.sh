@@ -77,6 +77,7 @@ setup_remote_control() {
             sed -i '0,/^remote-control:/r '"${cfg}.add" "${cfg}"
         else
             printf '\nremote-control:\n' >> "${cfg}"
+            printf '    control-enable: yes\n    control-interface: 127.0.0.1\n    control-port: 8952\n' >> "${cfg}"
             cat "${cfg}.add" >> "${cfg}"
         fi
         rm -f "${cfg}.add"
