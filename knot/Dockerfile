@@ -100,8 +100,8 @@ RUN chmod +x /usr/local/sbin/entrypoint.sh
 # then grant only the capability needed to bind DNS ports (<1024). This runs
 # after every COPY so the ownership fixes, the confdb symlink and the linker
 # cache rebuilt for the copied libraries are final in the published image.
-RUN groupadd -r knot \
-    && useradd -r -g knot -d /var/lib/knot -s /sbin/nologin knot \
+RUN groupadd -r -g 999 knot \
+    && useradd -r -u 999 -g 999 -d /var/lib/knot -s /sbin/nologin knot \
     && mkdir -p /etc/knot /run/knot /var/lib/knot /usr/local/var/lib \
     && rm -rf /usr/local/var/lib/knot \
     && ln -s /var/lib/knot /usr/local/var/lib/knot \
