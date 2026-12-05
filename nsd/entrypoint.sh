@@ -36,17 +36,27 @@ setup_remote_control() {
             || echo "Warning: could not create NSD control credentials in /var/cache/nsd" >&2
     fi
 
-    mkdir -p /var/cache/nsd/zones
-    cat > "${cfg}" <<'EOF'
-include: "/etc/nsd/nsd.conf"
-server:
-    zonesdir: "/var/cache/nsd/zones"
-remote-control:
-    server-key-file: "/var/cache/nsd/nsd_server.key"
-    server-cert-file: "/var/cache/nsd/nsd_server.pem"
-    control-key-file: "/var/cache/nsd/nsd_control.key"
-    control-cert-file: "/var/cache/nsd/nsd_control.pem"
-EOF
+    # Work on a copy so we can merge values into existing clauses instead of
+    # emitting duplicate server:/remote-control: blocks.
+    cp /etc/nsd/nsd.conf "${cfg}"
+
+    if [ ! -d /etc/nsd/zones ]; then
+        if grep -q '^server:' "${cfg}"; then
+            sed -i '/^server:/a\    zonesdir: "/var/cache/nsd/zones"' "${cfg}"
+        else
+            printf '\nserver:\n    zonesdir: "/var/cache/nsd/zones"\n' >> "${cfg}"
+        fi
+    fi
+
+    if grep -q '^remote-control:' "${cfg}"; then
+        sed -i '/^remote-control:/a\
+    server-key-file: "/var/cache/nsd/nsd_server.key"\
+    server-cert-file: "/var/cache/nsd/nsd_server.pem"\
+    control-key-file: "/var/cache/nsd/nsd_control.key"\
+    control-cert-file: "/var/cache/nsd/nsd_control.pem"' "${cfg}"
+    else
+        printf '\nremote-control:\n    server-key-file: "/var/cache/nsd/nsd_server.key"\n    server-cert-file: "/var/cache/nsd/nsd_server.pem"\n    control-key-file: "/var/cache/nsd/nsd_control.key"\n    control-cert-file: "/var/cache/nsd/nsd_control.pem"\n' >> "${cfg}"
+    fi
 }
 
 setup_remote_control
