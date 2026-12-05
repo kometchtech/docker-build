@@ -86,9 +86,9 @@ RUN apt-get update -qq && \
 # Create the unprivileged runtime user if the package did not, prepare the
 # config/cache directories and grant only the capability needed for port 53.
 RUN set -eu; \
-    getent group knot-resolver >/dev/null || groupadd -r knot-resolver; \
-    getent passwd knot-resolver >/dev/null || useradd -r -g knot-resolver \
-        -d /var/cache/knot-resolver -s /sbin/nologin knot-resolver; \
+    getent group knot-resolver >/dev/null && groupmod -g 997 knot-resolver || groupadd -r -g 997 knot-resolver; \
+    getent passwd knot-resolver >/dev/null && usermod -u 997 -g 997 knot-resolver \
+        || useradd -r -u 997 -g 997 -d /var/cache/knot-resolver -s /sbin/nologin knot-resolver; \
     mkdir -p /etc/knot-resolver /var/cache/knot-resolver /run/knot-resolver; \
     chown -R knot-resolver:knot-resolver /etc/knot-resolver /var/cache/knot-resolver /run/knot-resolver; \
     setcap 'cap_net_bind_service=+ep' /usr/sbin/kresd
