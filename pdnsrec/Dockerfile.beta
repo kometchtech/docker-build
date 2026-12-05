@@ -68,8 +68,7 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get update -qq && \
     groupadd -r pdns-rec && \
     useradd -r -g pdns-rec -s /bin/false -d /etc pdns-recursor && \
     rm -rf /var/lib/apt/lists/* /usr/local/share/man/* /var/tmp/* && \
-    mkdir -p /etc/powerdns /var/lib/pdns-recursor/nod /var/lib/pdns-recursor/udr /var/run/pdns-recursor && \
-    chown -R pdns-recursor:pdns-rec /etc/powerdns /var/lib/pdns-recursor /var/run/pdns-recursor
+    mkdir -p /etc/powerdns /var/lib/pdns-recursor/nod /var/lib/pdns-recursor/udr /var/run/pdns-recursor
 
 # Environment configuration
 ENV TZ=Asia/Tokyo
