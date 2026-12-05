@@ -43,6 +43,9 @@ setup_remote_control() {
 
     # Work on a copy so we can merge values into existing clauses instead of
     # emitting duplicate server:/remote-control: blocks.
+    # A persisted runtime config may have been restored to a read-only
+    # source mode; make it writable before rebuilding it each start.
+    chmod u+w "${cfg}" 2>/dev/null || true
     cp /etc/nsd/nsd.conf "${cfg}"
 
     # The copy lives in /var/cache/nsd, but included files (TSIG keys, zone
