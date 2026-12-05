@@ -29,6 +29,11 @@ if [ "${1#-}" != "$1" ]; then
     done
     [ -n "${SRC_CFG}" ] || SRC_CFG="/etc/knot-resolver/config.yaml"
     cp "${SRC_CFG}" "${RUNTIME_CFG}"
+    if grep -q "^[[:space:]]*rundir:" "${RUNTIME_CFG}"; then
+        sed -i 's|^[[:space:]]*rundir:.*|rundir: "/run/knot-resolver"|' "${RUNTIME_CFG}"
+    else
+        printf 'rundir: "/run/knot-resolver"\n' >> "${RUNTIME_CFG}"
+    fi
     # Only redirect the cache when the configured default directory is not
     # writable (e.g. a root-owned tmpfs). Otherwise keep the persistent volume.
     if [ ! -w "/var/cache/knot-resolver" ]; then
