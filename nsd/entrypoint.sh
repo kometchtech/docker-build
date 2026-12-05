@@ -74,7 +74,14 @@ setup_remote_control() {
     if [ -n "${missing}" ]; then
         printf '%b' "${missing}" > "${cfg}.add"
         if grep -q '^remote-control:' "${cfg}"; then
-            sed -i '0,/^remote-control:/r '"${cfg}.add" "${cfg}"
+            awk -v addfile="${cfg}.add" '
+                !done && /^remote-control:/ {
+                    print
+                    while ((getline line < addfile) > 0) print line
+                    close(addfile)
+                    done=1; next
+                }
+                { print }' "${cfg}" > "${cfg}.tmp" && mv "${cfg}.tmp" "${cfg}"
         else
             printf '\nremote-control:\n' >> "${cfg}"
             printf '    control-enable: yes\n    control-interface: 127.0.0.1\n    control-port: 8952\n' >> "${cfg}"
