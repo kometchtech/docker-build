@@ -18,8 +18,14 @@ mkdir -p "$CACHE"
 
 # Handle different command formats
 if [ "${1#-}" != "$1" ]; then
-    # If first argument starts with a hyphen, pass it to the resolver CLI,
-    # which reads the YAML config and supervises kresd.
+    # Override rundir to a directory we own at build time. This also
+    # handles mounted configs that point at a root-owned tmpfs directory.
+    OVERRIDE="/run/knot-resolver/rundir-override.yaml"
+    printf 'rundir: "/run/knot-resolver"\n' > "${OVERRIDE}"
+    case " $* " in
+        *" -c "*) set -- "$@" "${OVERRIDE}" ;;
+        *) set -- -c "${OVERRIDE}" "$@" ;;
+    esac
     exec /usr/bin/knot-resolver "$@"
 else
     # Otherwise, execute the command directly
