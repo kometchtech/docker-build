@@ -24,7 +24,7 @@ if [ "${1#-}" != "$1" ]; then
     SRC_CFG=""
     prev=""
     for arg in "$@"; do
-        if [ "${prev}" = "-c" ]; then SRC_CFG="${arg}"; break; fi
+        if [ "${prev}" = "-c" ] || [ "${prev}" = "--config" ]; then SRC_CFG="${arg}"; break; fi
         prev="${arg}"
     done
     [ -n "${SRC_CFG}" ] || SRC_CFG="/etc/knot-resolver/config.yaml"
@@ -46,7 +46,7 @@ if [ "${1#-}" != "$1" ]; then
     prev=""
     replaced=0
     for arg in "$@"; do
-        if [ "${prev}" = "-c" ] && [ "${arg}" = "${SRC_CFG}" ]; then
+        if { [ "${prev}" = "-c" ] || [ "${prev}" = "--config" ]; } && [ "${arg}" = "${SRC_CFG}" ]; then
             args+=("${RUNTIME_CFG}")
             replaced=1
         else
