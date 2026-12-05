@@ -40,6 +40,8 @@ if [ "${1#-}" != "$1" ]; then
         mkdir -p "/run/knot-resolver/cache"
         if grep -q "^[[:space:]]*storage:" "${RUNTIME_CFG}"; then
             sed -i 's|^\([[:space:]]*\)storage:.*|\1storage: "/run/knot-resolver/cache"|' "${RUNTIME_CFG}"
+        elif grep -q "^cache:[[:space:]]*{[[:space:]]*}" "${RUNTIME_CFG}"; then
+            sed -i 's|^cache:.*|cache:\n  storage: "/run/knot-resolver/cache"|' "${RUNTIME_CFG}"
         elif grep -q "^cache:" "${RUNTIME_CFG}"; then
             awk '/^cache:/ { in_cache=1; print; next }
                  in_cache && /^[[:space:]]+[^[:space:]#]/ && !done {
