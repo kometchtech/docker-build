@@ -95,6 +95,11 @@ COPY --from=build /tmp/root/ /
 
 # Add entrypoint script
 COPY entrypoint.sh /usr/local/sbin/
+# Route control clients to the generated runtime config as well.
+RUN mv /usr/local/sbin/nsd-control /usr/local/sbin/nsd-control.real \
+    && printf '#!/bin/sh\nfor arg in "$@"; do\n    [ "${arg}" = "-c" ] && exec /usr/local/sbin/nsd-control.real "$@"\ndone\nexec /usr/local/sbin/nsd-control.real -c /var/cache/nsd/nsd.conf.runtime "$@"\n' > /usr/local/sbin/nsd-control \
+    && chmod +x /usr/local/sbin/nsd-control
+
 RUN chmod +x /usr/local/sbin/entrypoint.sh \
     && ldconfig \
     && setcap cap_net_bind_service=+ep /usr/local/sbin/nsd \
