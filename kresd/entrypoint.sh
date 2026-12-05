@@ -1,4 +1,4 @@
-#!/usr/bin/env sh
+#!/usr/bin/env bash
 
 # Exit on error, print commands for debugging
 set -ex
@@ -34,8 +34,22 @@ if [ "${1#-}" != "$1" ]; then
     else
         printf 'rundir: "/run/knot-resolver"\n' >> "${RUNTIME_CFG}"
     fi
-    set --
-    set -- -c "${RUNTIME_CFG}"
+    args=()
+    prev=""
+    replaced=0
+    for arg in "$@"; do
+        if [ "${prev}" = "-c" ] && [ "${arg}" = "${SRC_CFG}" ]; then
+            args+=("${RUNTIME_CFG}")
+            replaced=1
+        else
+            args+=("${arg}")
+        fi
+        prev="${arg}"
+    done
+    if [ "${replaced}" -eq 0 ]; then
+        args=(-c "${RUNTIME_CFG}" "${args[@]}")
+    fi
+    set -- "${args[@]}"
     exec /usr/bin/knot-resolver "$@"
 else
     # Otherwise, execute the command directly
