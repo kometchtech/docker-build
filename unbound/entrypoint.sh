@@ -4,7 +4,6 @@ set -eo pipefail
 
 ETC="/etc/unbound"
 BOOTSTRAP="/usr/share/unbound/bootstrap"
-CONTROL="/usr/share/unbound/control"
 
 # Function to log messages
 log() {
@@ -30,13 +29,14 @@ install_bootstrap() {
         fi
     done
 
-    # Generate unique control credentials on first start; never bake a
-    # shared private key into the image.
-    if [ ! -f "${ETC}/unbound_server.key" ]; then
-        if unbound-control-setup -d "${ETC}" >/dev/null 2>&1; then
-            log "Generated unbound-control credentials"
+    # Generate unique control credentials on first start under /var/lib/unbound,
+    # which is owned by unbound at build time. /etc/unbound may be read-only or
+    # root-owned, so no control credentials are written there.
+    if [ ! -f /var/lib/unbound/unbound_server.key ]; then
+        if unbound-control-setup -d /var/lib/unbound >/dev/null 2>&1; then
+            log "Generated unbound-control credentials in /var/lib/unbound"
         else
-            log "Warning: could not generate unbound-control credentials"
+            log "Warning: could not generate unbound-control credentials in /var/lib/unbound"
         fi
     fi
 }
