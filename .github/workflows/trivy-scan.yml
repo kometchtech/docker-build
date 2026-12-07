@@ -107,6 +107,9 @@ jobs:
       matrix:
         target: ${{ fromJson(needs.prepare.outputs.targets) }}
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v4
         with:
@@ -123,6 +126,7 @@ jobs:
           output: trivy-${{ matrix.target.image }}-${{ matrix.target.tag }}.sarif
           severity: CRITICAL,HIGH
           exit-code: '0'
+          trivyignores: .trivyignore.yaml
 
       - name: Upload SARIF
         if: ${{ hashFiles(format('trivy-{0}-{1}.sarif', matrix.target.image, matrix.target.tag)) != '' }}

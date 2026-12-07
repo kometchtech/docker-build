@@ -1,0 +1,92 @@
+---
+# Known OS-package findings in ghcr.io/kometchtech/kresd:latest (Debian 13 trixie).
+# These packages have no fixed version in trixie; fixes exist only in forky/sid,
+# which is incompatible with the trixie-only Knot Resolver packages used by the
+# image. Each finding is a transitive system dependency, not an attack surface
+# of the resolver (no untrusted XML, SQL or Kerberos/GSSAPI input is processed).
+# Review this file when Debian ships trixie security updates for these sources.
+vulnerabilities:
+  # libxml2 2.12.7+dfsg+really2.9.14-2.1+deb13u3
+  # Pulled in by bind9-libs (dnsutils, used only by the container HEALTHCHECK).
+  - id: CVE-2026-86141
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    expired_at: 2027-03-01
+  - id: CVE-2026-11979
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    expired_at: 2027-03-01
+  - id: CVE-2026-76781
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    expired_at: 2027-03-01
+  - id: CVE-2026-137082
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    expired_at: 2027-03-01
+  - id: CVE-2026-137075
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    expired_at: 2027-03-01
+  - id: CVE-2026-137074
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    expired_at: 2027-03-01
+  - id: CVE-2026-137073
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    expired_at: 2027-03-01
+  - id: CVE-2026-137072
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    expired_at: 2027-03-01
+  - id: CVE-2026-137069
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    expired_at: 2027-03-01
+  - id: CVE-2026-137068
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    expired_at: 2027-03-01
+  - id: CVE-2026-137067
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    expired_at: 2027-03-01
+  - id: CVE-2026-86144
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    expired_at: 2027-03-01
+  - id: CVE-2026-86143
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    expired_at: 2027-03-01
+  - id: CVE-2026-86142
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    expired_at: 2027-03-01
+  - id: CVE-2026-86140
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    expired_at: 2027-03-01
+  - id: CVE-2026-86138
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    expired_at: 2027-03-01
+  - id: CVE-2026-74860
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    expired_at: 2027-03-01
+  - id: CVE-2026-6653
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    expired_at: 2027-03-01
+
+  # libsqlite3-0 3.46.1-7+deb13u2
+  # Pulled in by libpython3.13-stdlib and liblastlog2-2 (base system).
+  - id: CVE-2026-145577
+    statement: "No fixed version in Debian trixie. libsqlite3-0 is a base-system transitive dependency; kresd does not execute untrusted SQL."
+    expired_at: 2027-03-01
+  - id: CVE-2026-145576
+    statement: "No fixed version in Debian trixie. libsqlite3-0 is a base-system transitive dependency; kresd does not execute untrusted SQL."
+    expired_at: 2027-03-01
+
+  # libkrb5-3 / libkrb5support0 1.21.3-5+deb13u2
+  # Pulled in by bind9-dnsutils and libgssapi-krb5-2 (base system).
+  # No KDC, kadmin or kpasswd service is present in the image.
+  - id: CVE-2024-26461
+    statement: "No fixed version in Debian trixie. Kerberos libraries are transitive dependencies; no Kerberos server is shipped."
+    expired_at: 2027-03-01
+  - id: CVE-2024-26458
+    statement: "No fixed version in Debian trixie. Kerberos libraries are transitive dependencies; no Kerberos server is shipped."
+    expired_at: 2027-03-01
+  - id: CVE-2018-5709
+    statement: "Affected kpasswd/kadmin code is not shipped; libkrb5 support libraries are transitive dependencies only."
+    expired_at: 2027-03-01
+  - id: CVE-2026-107778
+    statement: "No fixed version in Debian trixie. Kerberos libraries are transitive dependencies; no Kerberos server is shipped."
+    expired_at: 2027-03-01
+  - id: CVE-2026-107708
+    statement: "No fixed version in Debian trixie. Kerberos libraries are transitive dependencies; no Kerberos server is shipped."
+    expired_at: 2027-03-01
