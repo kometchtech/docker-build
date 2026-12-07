@@ -55,8 +55,16 @@ docker run -d --name pdnsrec \
 The default command is:
 
 ```bash
-pdns_recursor --disable-syslog --log-timestamp=yes --config-dir=/etc/powerdns
+pdns_recursor --disable-syslog --log-timestamp=yes --config-dir=/etc/powerdns \
+  --lua-config-file=/etc/powerdns/recursor.lua
 ```
+
+The image installs `recursor.lua` at that path, which loads
+`/usr/share/pdns-recursor/lua-config/rootkeys.lua` to read the DNSSEC root
+trust anchors from `/usr/share/dns/root.key` (`dns-root-data`). If you supply
+your own Lua configuration, keep the `dofile` line or pass a different path
+with `--lua-config-file`; the command-line option overrides
+`lua_config_file` in a bind-mounted `recursor.yml`.
 
 This command is wrapped by `ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/sbin/entrypoint.sh"]`
 (the same entrypoint is used in `Dockerfile.alpha` and `Dockerfile.beta`), so `tini` and the

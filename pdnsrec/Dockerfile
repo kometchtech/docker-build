@@ -60,20 +60,27 @@ FROM debian:stable-slim AS runtime
 # Install runtime dependencies
 ARG RUN_PKGS="libboost-context1.83.0 libboost-filesystem1.83.0 libboost-system1.83.0 libboost-thread1.83.0 \
               liblua5.3-0 libluajit-5.1-2 libedit2 libprotobuf32 libsodium23 tzdata libgnutls30 \
-              libatomic1 ca-certificates tini libsnmp40 libfstrm0 libcurl4 libcap2-bin ldnsutils"
+              libatomic1 ca-certificates tini libsnmp40 libfstrm0 libcurl4 libcap2-bin ldnsutils \
+              dns-root-data"
 
 RUN DEBIAN_FRONTEND=noninteractive apt-get update -qq && \
     apt-get -y install --no-install-recommends ${RUN_PKGS} && \
     groupadd -r pdns-rec && \
     useradd -r -g pdns-rec -s /bin/false -d /etc pdns-recursor && \
     rm -rf /var/lib/apt/lists/* /usr/local/share/man/* /var/tmp/* && \
-    mkdir -p /etc/powerdns /var/lib/pdns-recursor/nod /var/lib/pdns-recursor/udr /var/run/pdns-recursor
+    mkdir -p /etc/powerdns /usr/share/pdns-recursor/lua-config \
+             /var/lib/pdns-recursor/nod /var/lib/pdns-recursor/udr /var/run/pdns-recursor
 
 # Environment configuration
 ENV TZ=Asia/Tokyo
 
 # Copy built binaries
 COPY --from=build /tmp/root/ /
+
+# Install the default Lua configuration and the root key helper it loads.
+COPY ./recursor.lua /etc/powerdns/recursor.lua
+COPY ./rootkeys.lua /usr/share/pdns-recursor/lua-config/rootkeys.lua
+
 RUN ldconfig \
     && setcap cap_net_bind_service=+ep /usr/local/sbin/pdns_recursor \
     && chown -R pdns-recursor:pdns-rec /etc/powerdns /var/lib/pdns-recursor /var/run/pdns-recursor
@@ -99,7 +106,8 @@ STOPSIGNAL SIGTERM
 # Execution configuration
 WORKDIR /etc/powerdns
 ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/sbin/entrypoint.sh"]
-CMD ["pdns_recursor", "--disable-syslog", "--log-timestamp=yes", "--config-dir=/etc/powerdns"]
+CMD ["pdns_recursor", "--disable-syslog", "--log-timestamp=yes", "--config-dir=/etc/powerdns", \
+     "--lua-config-file=/etc/powerdns/recursor.lua"]
 
 # Metadata configuration (placed at the end for build cache optimization)
 LABEL maintainer="kometchtech <kometch@gmail.com>" \
