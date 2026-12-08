@@ -9,8 +9,8 @@
 
 ## Base images
 
-- Build stage: `golang:latest`
-- Runtime stage: `gcr.io/distroless/static-debian13`
+- Build stage: `golang:1.27.3` (matches the `.go-version` pinned by CoreDNS's Makefile; update it together with `VERSION`)
+- Runtime stage: `gcr.io/distroless/static-debian13:nonroot`
 
 The runtime image is `gcr.io/distroless/static-debian13:nonroot` with `USER nonroot:nonroot` (UID 65532). `CAP_NET_BIND_SERVICE` is granted to `/coredns` at build time so the unprivileged process can bind port 53; no extra capability is required at runtime.
 
