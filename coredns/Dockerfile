@@ -16,8 +16,9 @@ ENV CGO_ENABLED=0
 
 # Install build dependencies
 RUN DEBIAN_FRONTEND=noninteractive apt-get -qqq update && \
-    apt-get install -y --no-install-recommends ${COMMON_BUILD_PKGS} ${BUILD_PKGS} && \
-    rm -rf /var/lib/apt/lists/*
+    apt-get install -y --no-install-recommends ${COMMON_BUILD_PKGS} ${BUILD_PKGS} \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
 
 # Setup workspace
 WORKDIR /go/src

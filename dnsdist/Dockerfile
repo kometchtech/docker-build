@@ -13,6 +13,7 @@ RUN apt-get update -qq \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ${COMMON_BUILD} \
     && python3 -m venv /opt/venv \
     && /opt/venv/bin/pip install --no-cache-dir 'meson>=1.3.0' 'pyyaml' \
+    && apt-get clean \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /usr/src /tmp/root/etc/dnsdist /build /h2o /quiche
 
@@ -74,6 +75,7 @@ ARG BUILD_PKGS="pkgconf libboost-all-dev libsodium-dev libprotobuf-c-dev libre2-
 RUN apt-get update -qq \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ${BUILD_PKGS} \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends lib${LUAVER}-dev \
+    && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy pre-built dependencies
