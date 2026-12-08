@@ -1,16 +1,17 @@
 # syntax=docker/dockerfile:1.8.0
 # Multi-architecture and multi-stage build for CoreDNS
 
-# Build stage with common dependencies
-FROM golang:1.27 AS builder
+# Build stage. The CoreDNS Makefile pins GOTOOLCHAIN to the exact version in
+# .go-version of the release being built, so keep this tag in sync with it.
+FROM golang:1.27.3 AS builder
 
 # Build arguments
 ARG VERSION
 ARG COMMON_BUILD_PKGS="git ca-certificates"
-ARG BUILD_PKGS="automake libtool autoconf pkg-config curl libunbound-dev libhiredis-dev libcap2-bin"
+# CoreDNS builds with CGO_ENABLED=0; libcap2-bin is only needed for setcap.
+ARG BUILD_PKGS="libcap2-bin"
 
-# Build for Linux with static linking
-ENV GOOS=linux
+# Build statically linked (no CGO dependencies)
 ENV CGO_ENABLED=0
 
 # Install build dependencies
@@ -20,9 +21,6 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get -qqq update && \
 
 # Setup workspace
 WORKDIR /go/src
-
-# Configure git for large repositories
-RUN git config --global http.postBuffer 524288000
 
 # Clone CoreDNS repository with specific version tag
 RUN git clone -b v${VERSION} --depth 1 https://github.com/coredns/coredns.git /go/src/github.com/coredns/coredns/
