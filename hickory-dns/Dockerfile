@@ -33,6 +33,7 @@ RUN wget "${SOURCE_FILE}" -O /tmp/hickory-dns.tar.gz \
 # Install build dependencies
 RUN DEBIAN_FRONTEND=noninteractive apt-get update -qq && \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ${BUILD_PKGS} \
+    && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
 RUN cargo fetch

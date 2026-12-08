@@ -11,6 +11,7 @@ ENV PATH="/usr/local/go/bin:/root/go/bin:${PATH}"
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ruby ruby-dev rake python3 python3-venv python3-dev python3-wheel \
     default-jre-headless build-essential git wget unzip gnupg \
+    && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
 # CI supplies VERSION from the image directory.
@@ -37,6 +38,7 @@ RUN rake build:agent_dist && rm -rf dist/agent/lib
 # Keep the runtime image separate from the build toolchain.
 FROM debian:stable-slim@sha256:a64d9dbf633e2a2503afac76be521dc25d9b5765150b30d31a3914d4ae969cab
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates procps \
+    && apt-get clean \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd -r stork \
     && useradd -r -g stork -M -d /var/lib/stork-agent -s /usr/sbin/nologin stork \

@@ -58,12 +58,17 @@ FROM debian:stable-slim
 
 # Runtime dependencies. libevent-2.1-7 was renamed to libevent-2.1-7t64 in trixie;
 # libcap2-bin provides setcap for the unprivileged port-53 bind.
-ARG RUNTIME_PKGS="curl openssl libevent-2.1-7t64 ca-certificates ldnsutils tzdata \
-                   expat flex bison libhiredis1.1.0 libsodium23 libnghttp2-14 \
-                   libexpat1 libprotobuf-c1 bsdmainutils libcap2-bin"
+# Keep only what the container actually needs at runtime: the shared libraries
+# linked by unbound/unbound-control, openssl for unbound-control-setup, and curl
+# for the build-time bootstrap download below. The former build tools
+# (ldnsutils, expat, flex, bison, bsdmainutils) are never used at runtime.
+ARG RUNTIME_PKGS="curl openssl libevent-2.1-7t64 ca-certificates tzdata \
+                   libhiredis1.1.0 libsodium23 libnghttp2-14 \
+                   libexpat1 libprotobuf-c1 libcap2-bin"
 
 RUN DEBIAN_FRONTEND=noninteractive apt-get update -qq && \
     apt-get install -y --no-install-recommends ${RUNTIME_PKGS} \
+    && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
 # Create unbound user and group up front so every later RUN can chown as needed.

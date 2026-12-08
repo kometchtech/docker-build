@@ -16,8 +16,9 @@ ARG LDFLAGS="-Wl,--as-needed -rdynamic"
 
 # Install development packages and build dependencies
 RUN DEBIAN_FRONTEND=noninteractive apt-get update -qqq && \
-    apt-get install -y --no-install-recommends ${BUILD_PKGS} && \
-    rm -rf /var/lib/apt/lists/*
+    apt-get install -y --no-install-recommends ${BUILD_PKGS} \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
 
 # Create build directory
 WORKDIR /usr/src
