@@ -28,7 +28,7 @@ docker build --build-arg VERSION="$(cat knot/VERSION)" \
   -t kometchtech/knot:$(cat knot/VERSION) knot
 ```
 
-Pass the version from `VERSION` (currently `3.6.2`) as the `VERSION` build argument. Without it, the Dockerfile uses its own `ARG VERSION` default.
+Pass the version from `VERSION` (currently `3.6.3`) as the `VERSION` build argument. Without it, the Dockerfile uses its own `ARG VERSION` default.
 
 ## Quick Start
 
