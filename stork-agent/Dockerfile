@@ -15,7 +15,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # CI supplies VERSION from the image directory.
-ARG VERSION=2.6.0
+ARG VERSION=2.6.1
 WORKDIR /src/stork
 
 # Download and unpack the matching ISC source release. The detached PGP
