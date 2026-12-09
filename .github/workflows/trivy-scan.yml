@@ -22,7 +22,7 @@ jobs:
         id: targets
         run: |
           targets=$(git ls-files '*/Dockerfile*' \
-            | grep -E '/Dockerfile(\.(alpha|beta))?$' \
+            | grep -E '/Dockerfile(\.(alpha|beta|dev))?$' \
             | while read -r file; do
                 image=$(basename "$(dirname "${file}")")
                 case "${file}" in
@@ -33,6 +33,10 @@ jobs:
                   */Dockerfile.beta)
                     tag=beta
                     [ -f "$(dirname "${file}")/VERSION.beta" ] || continue
+                    ;;
+                  */Dockerfile.dev)
+                    tag=dev
+                    [ -f "$(dirname "${file}")/VERSION.dev" ] || continue
                     ;;
                   *) tag=latest ;;
                 esac
@@ -56,7 +60,7 @@ jobs:
         run: |
           mkdir -p scan-targets
           git ls-files '*/Dockerfile*' \
-            | grep -E '/Dockerfile(\.(alpha|beta))?$' \
+            | grep -E '/Dockerfile(\.(alpha|beta|dev))?$' \
             | while read -r file; do
                 mkdir -p "scan-targets/$(dirname "${file}")"
                 cp "${file}" "scan-targets/${file}"

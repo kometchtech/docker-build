@@ -6,6 +6,7 @@ key
 Dockerfile.*
 !Dockerfile.alpha
 !Dockerfile.beta
+!Dockerfile.dev
 slim.report.json
 docker-build.yml*
 entrypoint.sh.*

@@ -10,6 +10,8 @@ on:
       - '**/VERSION.alpha'
       - '**/Dockerfile.beta'
       - '**/VERSION.beta'
+      - '**/Dockerfile.dev'
+      - '**/VERSION.dev'
       - '**/VERSION'
       - '**/entrypoint.sh'
   pull_request:
@@ -19,6 +21,8 @@ on:
       - '**/VERSION.alpha'
       - '**/Dockerfile.beta'
       - '**/VERSION.beta'
+      - '**/Dockerfile.dev'
+      - '**/VERSION.dev'
       - '**/VERSION'
       - '**/entrypoint.sh'
   workflow_dispatch:
@@ -35,6 +39,7 @@ on:
           - stable
           - alpha
           - beta
+          - dev
       no-cache:
         description: "Build docker images with no cache"
         default: false

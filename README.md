@@ -31,12 +31,15 @@ docker buildx build --platform linux/amd64,linux/arm64 \
   -t kometchtech/nsd:$(cat nsd/VERSION) --push nsd
 ```
 
-Only `pdnsrec` provides extra variants: use `-f pdnsrec/Dockerfile.alpha` with
+`pdnsrec` provides extra variants: use `-f pdnsrec/Dockerfile.alpha` with
 `pdnsrec/VERSION.alpha`, or `-f pdnsrec/Dockerfile.beta` with
-`pdnsrec/VERSION.beta`. Other `Dockerfile.*` files are local-only and have no
-matching `VERSION.*`. CI refers to the default `Dockerfile` / `VERSION` pair as
-the `stable` variant, tags stable images as `latest` and variants as `alpha` /
-`beta`, publishes a multi-arch manifest to GHCR and syncs it to Docker Hub.
+`pdnsrec/VERSION.beta`. `stork-server` and `stork-agent` provide a `dev` variant
+built from ISC's signed Development tarball: use `-f stork-server/Dockerfile.dev`
+with `stork-server/VERSION.dev` (for example `2.7.0-dev`). Other `Dockerfile.*`
+files are local-only and have no matching `VERSION.*`. CI refers to the default
+`Dockerfile` / `VERSION` pair as the `stable` variant, tags stable images as
+`latest` and variants as `alpha` / `beta` / `dev`, publishes a multi-arch
+manifest to GHCR and syncs it to Docker Hub.
 
 ## base images
 
@@ -63,9 +66,8 @@ in local, git-ignored Dockerfiles.
 | Stubby                           | <https://github.com/getdnsapi/stubby>                  | ![Docker Pulls](https://img.shields.io/docker/pulls/kometchtech/stubby) ![Docker Image Version](https://img.shields.io/docker/v/kometchtech/stubby)                ![Docker Image Size](https://img.shields.io/docker/image-size/kometchtech/stubby)|
 
 The table lists the images built by CI. Additional local directories (for
-example `dibbler-server`, `glider`, `ipv6nat`, `isc_dhcp`, `stork-agent`,
-`stork-server`, `zabbix-agent` and `zabbix-agent2`) are untracked and are not
-built by CI.
+example `dibbler-server`, `glider`, `ipv6nat`, `isc_dhcp`, `zabbix-agent` and
+`zabbix-agent2`) are untracked and are not built by CI.
 
 ## container registry
 
