@@ -74,6 +74,9 @@ jobs:
           format: sarif
           output: trivy-config.sarif
           severity: CRITICAL,HIGH,MEDIUM
+          # trivy-action builds SARIF with all severities unless this is set,
+          # which flooded code scanning with LOW/UNKNOWN image findings.
+          limit-severities-for-sarif: 'true'
           exit-code: '0'
 
       # Trivy emits URIs relative to scan-targets/ with a ROOTPATH base pointing
@@ -129,10 +132,19 @@ jobs:
           format: sarif
           output: trivy-${{ matrix.target.image }}-${{ matrix.target.tag }}.sarif
           severity: CRITICAL,HIGH
+          # trivy-action builds SARIF with all severities unless this is set,
+          # which flooded code scanning with LOW/MEDIUM/UNKNOWN findings that
+          # the severity filter above was meant to exclude.
+          limit-severities-for-sarif: 'true'
           exit-code: '0'
-          # kresd-only exceptions: the YAML file is experimental in Trivy and
-          # is only loaded when explicitly passed, so other targets stay unfiltered.
-          trivyignores: ${{ matrix.target.image == 'kresd' && matrix.target.tag == 'latest' && '.trivyignore.yaml' || '' }}
+          # Triaged exceptions with no fixed version in the shipped distro /
+          # module versions. The YAML file is only loaded when explicitly
+          # passed; applying it to every target keeps unfixed base-system
+          # findings (Debian trixie / Alpine / Go modules) from reopening as
+          # code-scanning alerts on every weekly scan. Findings that do have
+          # a fixed version are intentionally not listed: they stay visible
+          # until the image is rebuilt.
+          trivyignores: '.trivyignore.yaml'
 
       - name: Upload SARIF
         if: ${{ hashFiles(format('trivy-{0}-{1}.sarif', matrix.target.image, matrix.target.tag)) != '' }}
