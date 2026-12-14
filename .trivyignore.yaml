@@ -1,80 +1,103 @@
 ---
-# Known OS-package findings in ghcr.io/kometchtech/kresd:latest (Debian 13 trixie).
-# These packages have no fixed version in trixie; fixes exist only in forky/sid,
-# which is incompatible with the trixie-only Knot Resolver packages used by the
-# image. Each finding is a transitive system dependency, not an attack surface
-# of the resolver (no untrusted XML, SQL or Kerberos/GSSAPI input is processed).
-# Review this file when Debian ships trixie security updates for these sources.
+# Triaged findings in the published images (ghcr.io/kometchtech/*) that have
+# no fixed version in the shipped distro / module versions.
+#
+# Applied to every image-scan target in .github/workflows/trivy-scan.yml.
+# (The first three groups below were originally kresd-only; the file is now
+# shared because the same base-system packages appear in most images and
+# each image otherwise reopens the same finding as its own alert.)
+#
+# Triage basis: Trivy image scan of 2026-12-14 (4418 open code-scanning
+# alerts; all of them trivy-image-*). Only HIGH/CRITICAL findings without a
+# fixed version are listed here. Findings with a fixed version are
+# deliberately not listed: they stay visible in code scanning until the
+# affected image is rebuilt with updated packages. LOW/MEDIUM/UNKNOWN
+# findings are no longer uploaded to code scanning at all
+# (limit-severities-for-sarif in trivy-scan.yml).
+#
+# Review every entry on or before its expired_at date, and remove it as
+# soon as the distro / upstream ships a fixed version: Trivy will then
+# report the finding again after the next image rebuild.
 vulnerabilities:
-  # libxml2 2.12.7+dfsg+really2.9.14-2.1+deb13u3
-  # Pulled in by bind9-libs (dnsutils, used only by the container HEALTHCHECK).
+  # libxml2 2.12.7+dfsg+really2.9.14-2.1+deb13u3 (Debian trixie)
+  # Transitive dependency of bind9-libs / bind9-dnsutils in kresd, bind and
+  # stubby images.
   - id: CVE-2026-86141
-    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive system dependency of bind9-libs in the affected images. Review when Debian ships a fixed trixie version."
     expired_at: 2027-03-01
   - id: CVE-2026-11979
-    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive system dependency of bind9-libs in the affected images. Review when Debian ships a fixed trixie version."
     expired_at: 2027-03-01
   - id: CVE-2026-76781
-    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive system dependency of bind9-libs in the affected images. Review when Debian ships a fixed trixie version."
     expired_at: 2027-03-01
   - id: CVE-2026-137082
-    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive system dependency of bind9-libs in the affected images. Review when Debian ships a fixed trixie version."
     expired_at: 2027-03-01
   - id: CVE-2026-137075
-    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive system dependency of bind9-libs in the affected images. Review when Debian ships a fixed trixie version."
     expired_at: 2027-03-01
   - id: CVE-2026-137074
-    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive system dependency of bind9-libs in the affected images. Review when Debian ships a fixed trixie version."
     expired_at: 2027-03-01
   - id: CVE-2026-137073
-    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive system dependency of bind9-libs in the affected images. Review when Debian ships a fixed trixie version."
     expired_at: 2027-03-01
   - id: CVE-2026-137072
-    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive system dependency of bind9-libs in the affected images. Review when Debian ships a fixed trixie version."
     expired_at: 2027-03-01
   - id: CVE-2026-137069
-    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive system dependency of bind9-libs in the affected images. Review when Debian ships a fixed trixie version."
     expired_at: 2027-03-01
   - id: CVE-2026-137068
-    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive system dependency of bind9-libs in the affected images. Review when Debian ships a fixed trixie version."
     expired_at: 2027-03-01
   - id: CVE-2026-137067
-    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive system dependency of bind9-libs in the affected images. Review when Debian ships a fixed trixie version."
     expired_at: 2027-03-01
   - id: CVE-2026-86144
-    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive system dependency of bind9-libs in the affected images. Review when Debian ships a fixed trixie version."
     expired_at: 2027-03-01
   - id: CVE-2026-86143
-    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive system dependency of bind9-libs in the affected images. Review when Debian ships a fixed trixie version."
     expired_at: 2027-03-01
   - id: CVE-2026-86142
-    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive system dependency of bind9-libs in the affected images. Review when Debian ships a fixed trixie version."
     expired_at: 2027-03-01
   - id: CVE-2026-86140
-    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive system dependency of bind9-libs in the affected images. Review when Debian ships a fixed trixie version."
     expired_at: 2027-03-01
   - id: CVE-2026-86138
-    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive system dependency of bind9-libs in the affected images. Review when Debian ships a fixed trixie version."
     expired_at: 2027-03-01
   - id: CVE-2026-74860
-    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive system dependency of bind9-libs in the affected images. Review when Debian ships a fixed trixie version."
     expired_at: 2027-03-01
   - id: CVE-2026-6653
-    statement: "No fixed version in Debian trixie. libxml2 is a transitive dependency of bind9-libs; kresd does not parse untrusted XML."
+    statement: "No fixed version in Debian trixie. libxml2 is a transitive system dependency of bind9-libs in the affected images. Review when Debian ships a fixed trixie version."
     expired_at: 2027-03-01
 
-  # libsqlite3-0 3.46.1-7+deb13u2
-  # Pulled in by libpython3.13-stdlib and liblastlog2-2 (base system).
+  # libsqlite3-0 3.46.1-7+deb13u2 (Debian trixie)
+  # Base-system transitive dependency (libpython3.13-stdlib, liblastlog2-2).
   - id: CVE-2026-145577
-    statement: "No fixed version in Debian trixie. libsqlite3-0 is a base-system transitive dependency; kresd does not execute untrusted SQL."
+    statement: "No fixed version in Debian trixie. libsqlite3-0 is a base-system transitive dependency in the affected images. Review when Debian ships a fixed trixie version."
     expired_at: 2027-03-01
   - id: CVE-2026-145576
-    statement: "No fixed version in Debian trixie. libsqlite3-0 is a base-system transitive dependency; kresd does not execute untrusted SQL."
+    statement: "No fixed version in Debian trixie. libsqlite3-0 is a base-system transitive dependency in the affected images. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-119373
+    statement: "No fixed version in Debian trixie. libsqlite3-0 is a base-system transitive dependency in the affected images. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-119374
+    statement: "No fixed version in Debian trixie. libsqlite3-0 is a base-system transitive dependency in the affected images. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-119379
+    statement: "No fixed version in Debian trixie. libsqlite3-0 is a base-system transitive dependency in the affected images. Review when Debian ships a fixed trixie version."
     expired_at: 2027-03-01
 
-  # libkrb5-3 / libkrb5support0 1.21.3-5+deb13u2
-  # Pulled in by bind9-dnsutils and libgssapi-krb5-2 (base system).
-  # No KDC, kadmin or kpasswd service is present in the image.
+  # libkrb5-3 / libkrb5support0 1.21.3-5+deb13u2 (Debian trixie)
+  # Transitive dependencies via bind9-dnsutils and libgssapi-krb5-2.
+  # No KDC, kadmin or kpasswd service is present in the images.
   - id: CVE-2024-26461
     statement: "No fixed version in Debian trixie. Kerberos libraries are transitive dependencies; no Kerberos server is shipped."
     expired_at: 2027-03-01
@@ -89,4 +112,222 @@ vulnerabilities:
     expired_at: 2027-03-01
   - id: CVE-2026-107708
     statement: "No fixed version in Debian trixie. Kerberos libraries are transitive dependencies; no Kerberos server is shipped."
+    expired_at: 2027-03-01
+
+  # util-linux family 2.41.5-0+deb13u1 / login 1:4.16.0-2+really2.41.5-0+deb13u1
+  # (Debian trixie base system: bsdutils, libblkid1, liblastlog2-2, libmount1,
+  # libsmartcols1, libuuid1, login, mount, util-linux). Present in most
+  # debian:stable-slim based images.
+  - id: CVE-2026-76642
+    statement: "No fixed version in Debian trixie. util-linux family packages are base-system components of the debian:stable-slim runtime images. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-78408
+    statement: "No fixed version in Debian trixie. util-linux family packages are base-system components of the debian:stable-slim runtime images. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-78409
+    statement: "No fixed version in Debian trixie. util-linux family packages are base-system components of the debian:stable-slim runtime images. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-78410
+    statement: "No fixed version in Debian trixie. util-linux family packages are base-system components of the debian:stable-slim runtime images. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+
+  # liblmdb0 0.9.31-1+b2 (Debian trixie)
+  # Transitive dependency in bind, dnsdist, knot, kresd and stubby images.
+  - id: CVE-2019-16224
+    statement: "No fixed version in Debian trixie for these 2019 LMDB findings as of 2026-12-14. liblmdb0 is a transitive system dependency in the affected images. Review when a fixed version is released."
+    expired_at: 2027-03-01
+  - id: CVE-2019-16225
+    statement: "No fixed version in Debian trixie for these 2019 LMDB findings as of 2026-12-14. liblmdb0 is a transitive system dependency in the affected images. Review when a fixed version is released."
+    expired_at: 2027-03-01
+  - id: CVE-2019-16226
+    statement: "No fixed version in Debian trixie for these 2019 LMDB findings as of 2026-12-14. liblmdb0 is a transitive system dependency in the affected images. Review when a fixed version is released."
+    expired_at: 2027-03-01
+  - id: CVE-2019-16227
+    statement: "No fixed version in Debian trixie for these 2019 LMDB findings as of 2026-12-14. liblmdb0 is a transitive system dependency in the affected images. Review when a fixed version is released."
+    expired_at: 2027-03-01
+  - id: CVE-2019-16228
+    statement: "No fixed version in Debian trixie for these 2019 LMDB findings as of 2026-12-14. liblmdb0 is a transitive system dependency in the affected images. Review when a fixed version is released."
+    expired_at: 2027-03-01
+
+  # ncurses 6.5+20250216-2 (Debian trixie base system:
+  # libncursesw6, libtinfo6, ncurses-base, ncurses-bin)
+  - id: CVE-2025-69720
+    statement: "No fixed version in Debian trixie. ncurses packages are base-system components of the affected images. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+
+  # libsystemd / systemd 257.13-1~deb13u1 (Debian trixie base system:
+  # libsystemd0, libsystemd-shared, libudev1, systemd, systemd-cryptsetup,
+  # systemd-timesyncd)
+  - id: CVE-2026-16742
+    statement: "No fixed version in Debian trixie. systemd libraries are base-system/transitive dependencies of the affected images; the images do not run systemd as init. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+
+  # libacl1 2.3.2-2+b1 (Debian trixie base system)
+  - id: CVE-2026-54369
+    statement: "No fixed version in Debian trixie. libacl1 is a base-system dependency of the affected images. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+
+  # perl 5.40.1-6+deb13u1 (Debian trixie base system:
+  # libperl5.40, perl-base, perl-modules-5.40)
+  - id: CVE-2026-9538
+    statement: "No fixed version in Debian trixie. perl-base is a base-system component of the affected images and is not used to process untrusted input by the shipped services. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+
+  # libexpat1 2.9.0-1~deb13u1 (Debian trixie, kresd and unbound images)
+  - id: CVE-2026-113351
+    statement: "No fixed version in Debian trixie. libexpat1 is a system dependency of the affected images. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-115506
+    statement: "No fixed version in Debian trixie. libexpat1 is a system dependency of the affected images. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-117610
+    statement: "No fixed version in Debian trixie. libexpat1 is a system dependency of the affected images. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-118370
+    statement: "No fixed version in Debian trixie. libexpat1 is a system dependency of the affected images. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-137992
+    statement: "No fixed version in Debian trixie. libexpat1 is a system dependency of the affected images. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+
+  # curl / libcurl4t64 8.14.1-2+deb13u7 (Debian trixie, pdnsrec-alpha and
+  # unbound images)
+  - id: CVE-2026-12064
+    statement: "No fixed version in Debian trixie. curl/libcurl are system dependencies of the affected images. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-8458
+    statement: "No fixed version in Debian trixie. curl/libcurl are system dependencies of the affected images. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+
+  # libpcap0.8t64 1.10.5-2 (Debian trixie, nsd / pdnsrec-alpha / unbound)
+  - id: CVE-2026-0799
+    statement: "No fixed version in Debian trixie. libpcap is a system dependency of the affected images. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-6554
+    statement: "No fixed version in Debian trixie. libpcap is a system dependency of the affected images. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+
+  # ldnsutils / libldns3t64 1.8.4-2+b1 (Debian trixie, nsd / pdnsrec-alpha /
+  # unbound)
+  - id: CVE-2026-10846
+    statement: "No fixed version in Debian trixie. ldns libraries are system dependencies of the affected images. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+
+  # libmariadb3 / mariadb-common 1:11.8.9+ds-0+deb13u1 (Debian trixie, kea)
+  - id: CVE-2026-101679
+    statement: "No fixed version in Debian trixie. MariaDB client libraries are system dependencies of the kea image. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-101775
+    statement: "No fixed version in Debian trixie. MariaDB client libraries are system dependencies of the kea image. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-101796
+    statement: "No fixed version in Debian trixie. MariaDB client libraries are system dependencies of the kea image. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+
+  # libsnmp40t64 / libsnmp-base 5.9.4+dfsg-2+deb13u1 (Debian trixie,
+  # dnsdist and pdnsrec-alpha)
+  - id: CVE-2026-89147
+    statement: "No fixed version in Debian trixie. Net-SNMP libraries are system dependencies of the affected images. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+
+  # python3.13 3.13.5-2+deb13u5 (Debian trixie, kresd image:
+  # libpython3.13-minimal, libpython3.13-stdlib, python3.13,
+  # python3.13-minimal)
+  - id: CVE-2026-15308
+    statement: "No fixed version in Debian trixie. python3.13 is a system dependency of the kresd image (Knot Resolver Python bindings). Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-19445
+    statement: "No fixed version in Debian trixie. python3.13 is a system dependency of the kresd image (Knot Resolver Python bindings). Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-19553
+    statement: "No fixed version in Debian trixie. python3.13 is a system dependency of the kresd image (Knot Resolver Python bindings). Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-7210
+    statement: "No fixed version in Debian trixie. python3.13 is a system dependency of the kresd image (Knot Resolver Python bindings). Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-82049
+    statement: "No fixed version in Debian trixie. python3.13 is a system dependency of the kresd image (Knot Resolver Python bindings). Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+
+  # python3-aiohttp 3.11.16-1+deb13u1 and python3-pkg-resources
+  # 78.1.1-0.1 (Debian trixie, kresd image)
+  - id: CVE-2025-53643
+    statement: "No fixed version in Debian trixie. python3-aiohttp is a system dependency of the kresd image. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-111064
+    statement: "No fixed version in Debian trixie. python3-aiohttp is a system dependency of the kresd image. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-111066
+    statement: "No fixed version in Debian trixie. python3-aiohttp is a system dependency of the kresd image. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-123817
+    statement: "No fixed version in Debian trixie. python3-aiohttp is a system dependency of the kresd image. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-128124
+    statement: "No fixed version in Debian trixie. python3-aiohttp is a system dependency of the kresd image. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-128126
+    statement: "No fixed version in Debian trixie. python3-aiohttp is a system dependency of the kresd image. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-128127
+    statement: "No fixed version in Debian trixie. python3-aiohttp is a system dependency of the kresd image. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-128128
+    statement: "No fixed version in Debian trixie. python3-aiohttp is a system dependency of the kresd image. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-128129
+    statement: "No fixed version in Debian trixie. python3-aiohttp is a system dependency of the kresd image. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-128130
+    statement: "No fixed version in Debian trixie. python3-aiohttp is a system dependency of the kresd image. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-128131
+    statement: "No fixed version in Debian trixie. python3-aiohttp is a system dependency of the kresd image. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-128132
+    statement: "No fixed version in Debian trixie. python3-aiohttp is a system dependency of the kresd image. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-34513
+    statement: "No fixed version in Debian trixie. python3-aiohttp is a system dependency of the kresd image. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-34993
+    statement: "No fixed version in Debian trixie. python3-aiohttp is a system dependency of the kresd image. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-47265
+    statement: "No fixed version in Debian trixie. python3-aiohttp is a system dependency of the kresd image. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-50269
+    statement: "No fixed version in Debian trixie. python3-aiohttp is a system dependency of the kresd image. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-54273
+    statement: "No fixed version in Debian trixie. python3-aiohttp is a system dependency of the kresd image. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-54274
+    statement: "No fixed version in Debian trixie. python3-aiohttp is a system dependency of the kresd image. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-54275
+    statement: "No fixed version in Debian trixie. python3-aiohttp is a system dependency of the kresd image. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-54277
+    statement: "No fixed version in Debian trixie. python3-aiohttp is a system dependency of the kresd image. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-54278
+    statement: "No fixed version in Debian trixie. python3-aiohttp is a system dependency of the kresd image. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-54279
+    statement: "No fixed version in Debian trixie. python3-aiohttp is a system dependency of the kresd image. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-54280
+    statement: "No fixed version in Debian trixie. python3-aiohttp is a system dependency of the kresd image. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-69244
+    statement: "No fixed version in Debian trixie. python3-aiohttp is a system dependency of the kresd image. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+  - id: CVE-2026-23949
+    statement: "No fixed version in Debian trixie. python3-pkg-resources is a system dependency of the kresd image. Review when Debian ships a fixed trixie version."
+    expired_at: 2027-03-01
+
+  # github.com/insomniacslk/dhcp (Go module in the glider image)
+  - id: GHSA-jp3c-6v3g-mpxv
+    statement: "No fixed version for the pinned github.com/insomniacslk/dhcp module version as of 2026-12-14. Review when upgrading glider to an upstream release containing a fixed module version."
     expired_at: 2027-03-01
