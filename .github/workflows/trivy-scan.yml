@@ -11,7 +11,8 @@ permissions:
 
 jobs:
   prepare:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
+    timeout-minutes: 15
     outputs:
       targets: ${{ steps.targets.outputs.targets }}
     steps:
@@ -48,7 +49,8 @@ jobs:
           echo "Targets: ${targets}"
 
   dockerfile-config:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
+    timeout-minutes: 15
     permissions:
       contents: read
       security-events: write
