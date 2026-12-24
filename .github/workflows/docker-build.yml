@@ -85,7 +85,7 @@ jobs:
       matrix:
         platform: [linux/amd64, linux/arm64]
         target: ${{ fromJson(needs.prepare.outputs.targets) }}
-    runs-on: ${{ matrix.platform == 'linux/amd64' && 'ubuntu-latest' || 'ubuntu-24.04-arm' }}
+    runs-on: ${{ matrix.platform == 'linux/amd64' && 'avrea-ubuntu-latest-4-vcpu' || 'avrea-ubuntu-latest-arm-4-vcpu' }}
 
     steps:
       - name: Checkout repository
@@ -151,8 +151,8 @@ jobs:
           no-cache: ${{ inputs.no-cache == true }}
           build-args: |
             VERSION=${{ steps.set-version.outputs.release_version }}
-          cache-from: type=gha,scope=${{ steps.image-name.outputs.image_name }}-${{ matrix.target.variant }}-${{ steps.arch-suffix.outputs.suffix }}
-          cache-to: type=gha,mode=max,scope=${{ steps.image-name.outputs.image_name }}-${{ matrix.target.variant }}-${{ steps.arch-suffix.outputs.suffix }}
+          cache-from: type=gha,url_v2=https://cache.avrea.com/,scope=${{ steps.image-name.outputs.image_name }}-${{ matrix.target.variant }}-${{ steps.arch-suffix.outputs.suffix }}
+          cache-to: type=gha,url_v2=https://cache.avrea.com/,mode=max,scope=${{ steps.image-name.outputs.image_name }}-${{ matrix.target.variant }}-${{ steps.arch-suffix.outputs.suffix }}
           outputs: type=image,name=ghcr.io/${{ github.repository_owner }}/${{ steps.image-name.outputs.image_name }},push-by-digest=true,name-canonical=true
 
       - name: Export digest
