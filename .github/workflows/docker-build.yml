@@ -53,7 +53,7 @@ concurrency:
 
 jobs:
   prepare:
-    runs-on: ubuntu-latest
+    runs-on: avrea-ubuntu-latest-2-vcpu
     permissions:
       contents: read
     outputs:
@@ -175,7 +175,7 @@ jobs:
   merge:
     needs: [prepare, build]
     if: needs.prepare.outputs.targets != '[]' && github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: avrea-ubuntu-latest-2-vcpu
     permissions:
       contents: read
       packages: write
