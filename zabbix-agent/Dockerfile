@@ -66,6 +66,7 @@ RUN addgroup zabbix && \
             zabbix && \
     mkdir -p /etc/zabbix /etc/zabbix/zabbix_agentd.d /var/lib/zabbix /var/lib/zabbix/enc /var/lib/zabbix/modules && \
     chown -R zabbix:root /etc/zabbix /var/lib/zabbix && \
+    apk add --no-cache --upgrade 'busybox>=1.37.0-r35' 'busybox-binsh>=1.37.0-r35' 'ssl_client>=1.37.0-r35' && \
     apk add --no-cache ${RUN_PKGS} && \
     rm -rf /var/cache/apk/*
 

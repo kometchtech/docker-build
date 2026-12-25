@@ -10,7 +10,8 @@ ENV DOCKER_IPV6NAT_VERSION v0.3.3
 # release files themselves, not hardcoded guesses):
 #   docker-ipv6nat.amd64   00332e73b32097c4958b98ac5736c833ab73dcffe11eba77b5c0df8ef26b8d29
 #   docker-ipv6nat.aarch64 0e1a81cf303427dc391d316eef6c235d52876371ccd8e6b7a5ec7fa169114d8b
-RUN apk add --no-cache --update ip6tables curl libcap \
+RUN apk add --no-cache --upgrade 'busybox>=1.37.0-r24' 'busybox-binsh>=1.37.0-r24' 'ssl_client>=1.37.0-r24' && \
+    apk add --no-cache --update ip6tables curl libcap \
     && case "${TARGETARCH}" in \
          amd64) SUFFIX=amd64; SHA256=00332e73b32097c4958b98ac5736c833ab73dcffe11eba77b5c0df8ef26b8d29 ;; \
          arm64) SUFFIX=aarch64; SHA256=0e1a81cf303427dc391d316eef6c235d52876371ccd8e6b7a5ec7fa169114d8b ;; \
