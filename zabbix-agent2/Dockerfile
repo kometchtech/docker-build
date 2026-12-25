@@ -80,6 +80,8 @@ RUN set -eux && \
     mkdir -p /var/lib/zabbix/enc && \
     mkdir -p /var/lib/zabbix/modules && \
     chown --quiet -R zabbix:root /var/lib/zabbix && \
+    # Upgrade busybox/ssl_client bundled in the base image (CVE-2026-140044)
+    apk add --no-cache --upgrade 'busybox>=1.37.0-r35' 'busybox-binsh>=1.37.0-r35' 'ssl_client>=1.37.0-r35' && \
     # Install runtime dependencies only
     apk add --no-cache --clean-protected tini bash pcre openssl coreutils iputils && \
     rm -rf /var/cache/apk/*
